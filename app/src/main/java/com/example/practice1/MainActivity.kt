@@ -6,36 +6,60 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +70,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import coil.compose.AsyncImage
 import com.example.practice1.ui.theme.Practice1Theme
 import kotlinx.coroutines.delay
 
@@ -102,16 +127,94 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val postsViewModelSearch: PostsViewModelSearch by viewModels {
+        viewModelFactory {
+            initializer {
+                PostsViewModelSearch(postRepository)
+            }
+        }
+    }
+
+    private val postsViewModelPagination: PostsViewModelPagination by viewModels {
+        viewModelFactory {
+            initializer {
+                PostsViewModelPagination(postRepository)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            //SearchDebounce(postviewmodel)
+            //SearchDebounce(postsViewModelSearch)
             // Navigation(postsViewModelNav)
             // Timer(postsViewModelTimer)
             //  AutoScrolling(postsViewModelNav)
             //  ValidateForm(formViewmodel)
-            PullToRefresh(postsViewModelPullToRefresh)
+            // PullToRefresh(postsViewModelPullToRefresh)
+           // inMemoryPagination(postsViewModelPagination)
+            SimpleShowcaseScreen()
+        }
+    }
+}
+
+@Composable
+fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
+    val uistate by postsViewModelPagination.uistate.collectAsStateWithLifecycle()
+    val liststate = rememberLazyListState()
+
+    val shouldLoadMore = remember {
+        derivedStateOf {
+            val layoutinfo = liststate.layoutInfo
+            val totalitems = layoutinfo.totalItemsCount
+            val lastvisibleIndex = layoutinfo.visibleItemsInfo.lastOrNull()?.index?:0
+
+            totalitems > 0 && lastvisibleIndex >= (totalitems-3)
+        }
+    }
+
+    LaunchedEffect(shouldLoadMore.value) {
+        if(shouldLoadMore.value ){
+            val successState = uistate as? PostUIStatePagination.Success
+            if(successState != null && !successState.isPaging && successState.hasmorepage){
+                postsViewModelPagination.loadNextPage()
+            }
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+        when (val state = uistate) {
+            is PostUIStatePagination.Loading -> CircularProgressIndicator(
+                modifier = Modifier.align(
+                    Alignment.Center
+                )
+            )
+
+            is PostUIStatePagination.Success ->{
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = liststate) {
+                    items(state.posts, key = {it.id}) { post ->
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(text = "post title ${post.title}")
+                        }
+                    }
+                    if(state.isPaging){
+                        item {
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center){
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                            }
+                        }
+
+                    }
+                }
+
+            }
+            is PostUIStatePagination.Error -> Text(
+                "error ${state.message}",
+                modifier = Modifier.align(Alignment.Center)
+            )
         }
     }
 }
@@ -133,7 +236,9 @@ fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
             )
 
             is PostUIStatePullToRefresh.Success ->
-                PullToRefreshBox(isRefreshing = state.isRefreshing, onRefresh = {postsViewModelPullToRefresh.refersh()}) {
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = { postsViewModelPullToRefresh.refersh() }) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(state.posts) { post ->
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -143,7 +248,7 @@ fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
                     }
                 }
 
-                    is PostUIStatePullToRefresh.Error -> Text(
+            is PostUIStatePullToRefresh.Error -> Text(
                 "error ${state.message}",
                 modifier = Modifier.align(Alignment.Center)
             )
@@ -317,12 +422,12 @@ fun Navigation(postsViewModelNav: PostsViewModelNav) {
 }
 
 @Composable
-fun SearchDebounce(postsViewModel: PostsViewModel) {
-    val search by postsViewModel.searchQuery.collectAsStateWithLifecycle()
-    val uistate by postsViewModel.uistate.collectAsStateWithLifecycle()
+fun SearchDebounce(postsViewModelSearch: PostsViewModelSearch) {
+    val search by postsViewModelSearch.searchQuery.collectAsStateWithLifecycle()
+    val uistate by postsViewModelSearch.uistate.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize()) {
         TextField(
-            value = search, onValueChange = { postsViewModel.onQueryChanged(it) },
+            value = search, onValueChange = { postsViewModelSearch.onQueryChanged(it) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
@@ -333,13 +438,13 @@ fun SearchDebounce(postsViewModel: PostsViewModel) {
                 .weight(1f)
         ) {
             when (val state = uistate) {
-                is PostUIState.Loading -> CircularProgressIndicator(
+                is PostUIStateSearch.Loading -> CircularProgressIndicator(
                     modifier = Modifier.align(
                         Alignment.Center
                     )
                 )
 
-                is PostUIState.Success ->
+                is PostUIStateSearch.Success ->
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(state.posts) { post ->
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -348,10 +453,201 @@ fun SearchDebounce(postsViewModel: PostsViewModel) {
                         }
                     }
 
-                is PostUIState.Error -> Text(
+                is PostUIStateSearch.Error -> Text(
                     "error ${state.message}",
                     modifier = Modifier.align(Alignment.Center)
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SimpleShowcaseScreen() {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Simple Compose Showcase") }) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            HeaderBox()
+            TagRow()
+            InputRow()
+            ToggleRow()
+            ProgressSection()
+            GridColumnsSection()
+            GridRowsSection()
+            TaskFeed(modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HeaderBox() {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Text("Dashboard", modifier = Modifier.align(Alignment.CenterStart))
+        Text("Live", modifier = Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+@Composable
+private fun TagRow() {
+    val tags = listOf("All", "Work", "Home", "Health")
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(tags, key = { it }) { tag ->
+            Button(onClick = {}) {
+                Text(tag)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InputRow() {
+    var text by remember { mutableStateOf("") }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text("Type here") }
+        )
+        Button(onClick = { text = "" }) {
+            Text("Clear")
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow() {
+    var enabled by remember { mutableStateOf(true) }
+    var selected by remember { mutableStateOf("A") }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Switch(checked = enabled, onCheckedChange = { enabled = it })
+        VerticalDivider(modifier = Modifier.height(24.dp))
+        listOf("A", "B").forEach { option ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(
+                    selected = selected == option,
+                    onClick = { selected = option }
+                )
+                Text(option)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressSection() {
+    var loading by remember { mutableStateOf(true) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(onClick = { loading = !loading }) {
+                Text(if (loading) "Hide" else "Show")
+            }
+            if (loading) {
+                LinearProgressIndicator(modifier = Modifier.weight(1f))
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+            }
+        }
+        HorizontalDivider()
+    }
+}
+
+@Composable
+private fun GridColumnsSection() {
+    val cells = listOf("C1", "C2", "C3", "C4")
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.height(130.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("Fixed 2-Column Grid")
+        }
+        items(cells, key = { it }) { label ->
+            Button(onClick = {}) {
+                Text(label)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridRowsSection() {
+    val cells = listOf("R1", "R2", "R3", "R4")
+
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(2),
+        modifier = Modifier.height(100.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(cells, key = { it }) { label ->
+            Button(
+                onClick = {},
+                modifier = Modifier.width(96.dp)
+            ) {
+                Text(label)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskFeed(modifier: Modifier = Modifier) {
+    val items = remember {
+        listOf(
+            "Task 1" to "https://picsum.photos/id/1/120/120",
+            "Task 2" to "https://picsum.photos/id/2/120/120",
+            "Task 3" to "https://picsum.photos/id/3/120/120"
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(items, key = { it.first }) { (title, url) ->
+            var checked by remember { mutableStateOf(false) }
+            Card(shape = RoundedCornerShape(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        model = url,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(title, modifier = Modifier.weight(1f))
+                    Checkbox(checked = checked, onCheckedChange = { checked = it })
+                }
             }
         }
     }
