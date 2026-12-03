@@ -25,14 +25,18 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +46,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -55,7 +61,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -465,8 +473,23 @@ fun SearchDebounce(postsViewModelSearch: PostsViewModelSearch) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SimpleShowcaseScreen() {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Simple Compose Showcase") }) }
+        topBar = { TopAppBar(title = { Text("Simple Compose Showcase") }) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Floating Action Button clicked!")
+                    }
+                }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add")
+            }
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -489,7 +512,12 @@ fun SimpleShowcaseScreen() {
 
 @Composable
 private fun HeaderBox() {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp)
+    ) {
         Text("Dashboard", modifier = Modifier.align(Alignment.CenterStart))
         Text("Live", modifier = Modifier.align(Alignment.CenterEnd))
     }
@@ -498,10 +526,21 @@ private fun HeaderBox() {
 @Composable
 private fun TagRow() {
     val tags = listOf("All", "Work", "Home", "Health")
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(tags, key = { it }) { tag ->
-            Button(onClick = {}) {
-                Text(tag)
+    var selectedTag by remember { mutableStateOf("All") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("Selected Tag: $selectedTag")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(tags, key = { it }) { tag ->
+                Button(onClick = { selectedTag = tag }) {
+                    Text(tag)
+                }
             }
         }
     }
@@ -511,7 +550,10 @@ private fun TagRow() {
 private fun InputRow() {
     var text by remember { mutableStateOf("") }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -533,7 +575,10 @@ private fun ToggleRow() {
     var selected by remember { mutableStateOf("A") }
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -554,7 +599,13 @@ private fun ToggleRow() {
 @Composable
 private fun ProgressSection() {
     var loading by remember { mutableStateOf(true) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -576,18 +627,25 @@ private fun ProgressSection() {
 private fun GridColumnsSection() {
     val cells = listOf("C1", "C2", "C3", "C4")
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.height(130.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp)
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Fixed 2-Column Grid")
-        }
-        items(cells, key = { it }) { label ->
-            Button(onClick = {}) {
-                Text(label)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.height(130.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text("Fixed 2-Column Grid")
+            }
+            items(cells, key = { it }) { label ->
+                Button(onClick = {}) {
+                    Text(label)
+                }
             }
         }
     }
@@ -597,19 +655,26 @@ private fun GridColumnsSection() {
 private fun GridRowsSection() {
     val cells = listOf("R1", "R2", "R3", "R4")
 
-    LazyHorizontalGrid(
-        rows = GridCells.Fixed(2),
-        modifier = Modifier.height(100.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp)
     ) {
-        items(cells, key = { it }) { label ->
-            Button(
-                onClick = {},
-                modifier = Modifier.width(96.dp)
-            ) {
-                Text(label)
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(2),
+            modifier = Modifier.height(100.dp),
+            contentPadding = PaddingValues(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(cells, key = { it }) { label ->
+                Button(
+                    onClick = {},
+                    modifier = Modifier.width(96.dp)
+                ) {
+                    Text(label)
+                }
             }
         }
     }
@@ -625,28 +690,41 @@ private fun TaskFeed(modifier: Modifier = Modifier) {
         )
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Box(
+        modifier = modifier
+            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+            .padding(8.dp)
     ) {
-        items(items, key = { it.first }) { (title, url) ->
-            var checked by remember { mutableStateOf(false) }
-            Card(shape = RoundedCornerShape(10.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AsyncImage(
-                        model = url,
-                        contentDescription = title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(48.dp)
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(items, key = { it.first }) { (title, url) ->
+                var checked by remember { mutableStateOf(false) }
+                Card(
+                    onClick = { checked = !checked },
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
-                    Text(title, modifier = Modifier.weight(1f))
-                    Checkbox(checked = checked, onCheckedChange = { checked = it })
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            model = url,
+                            contentDescription = title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(title, modifier = Modifier.weight(1f))
+                        Checkbox(checked = checked, onCheckedChange = { checked = it })
+                    }
                 }
             }
         }

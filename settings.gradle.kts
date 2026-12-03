@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Practice1"
+rootProject.name = "android_live_coding_pratcice"
 include(":app")
  
