@@ -63,7 +63,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -164,7 +170,8 @@ class MainActivity : ComponentActivity() {
             // inMemoryPagination(postsViewModelPagination)
             // SimpleShowcaseScreen()
             // ScopeFunctions()
-            DataStructures()
+             CoroutineScopeConcepts()
+           // DataStructures()
         }
     }
 }
@@ -279,6 +286,116 @@ fun ScopeFunctions() {
     }
     Log.d(tag, summary)
 
+}
+
+/**
+ *  `coroutineScope` vs `supervisorScope` vs `withContext`.
+ * All are suspend functions, run in the caller's coroutine context, and
+ * should be called from a coroutine (`LaunchedEffect` / `viewModelScope.launch`).
+ */
+@Composable
+fun CoroutineScopeConcepts() {
+    val tag = "CoroutineConcepts"
+
+    // Fake network/IO calls used by the examples below.
+    suspend fun fetchA(): String {
+        delay(500)
+        return "Result A"
+    }
+
+    suspend fun fetchB(): String {
+        delay(300)
+        return "Result B"
+    }
+
+    suspend fun fetchFailing(): String {
+        delay(200)
+        throw IllegalStateException("fetchFailing boom!")
+    }
+
+    // 1) coroutineScope { ... }
+    // - Runs child coroutines in parallel and waits for all to finish.
+    // - Inherits the caller's context/dispatcher.
+    // - Enforces structured concurrency with a child Job.
+    // - If one child fails, siblings are cancelled and the error is rethrown.
+    suspend fun demoCoroutineScope() = coroutineScope {
+        val a = async { fetchA() } // starts concurrently
+        val b = async { fetchB() } // starts concurrently
+        // async starts both tasks; awaitAll waits until both finish (or one fails)
+        val results = awaitAll(a, b)
+        Log.d(tag, "coroutineScope -> results=$results")
+    }
+
+    // Extra: in coroutineScope, one child failure cancels siblings.
+    suspend fun demoCoroutineScopeCancellation() {
+        try {
+            coroutineScope {
+                val taskA = async {
+                    delay(150)
+                    throw IllegalStateException("Task A failed")
+                }
+
+                val taskB = async {
+                    try {
+                        repeat(10) { delay(100) }
+                        "Task B done"
+                    } finally {
+                        Log.d(tag, "Task B cancelled because Task A failed")
+                    }
+                }
+
+                awaitAll(taskA, taskB)
+            }
+        } catch (e: IllegalStateException) {
+            Log.d(tag, "coroutineScope cancellation demo -> ${e.message}")
+        }
+    }
+
+    // 2) supervisorScope { ... }
+    // - Like coroutineScope, but uses SupervisorJob.
+    // - One child failure does NOT cancel sibling coroutines.
+    // - Best for independent parallel tasks where partial success is acceptable.
+    // - Handle errors per child (try/catch or runCatching).
+    suspend fun demoSupervisorScope(): String = supervisorScope {
+        val resultA = async {
+            runCatching { fetchA() }
+        }
+        val resultFailing = async {
+            runCatching { fetchFailing() }
+        }
+        val resultB = async {
+            runCatching { fetchB() }
+        }
+
+        val a = resultA.await()
+        val failing = resultFailing.await()
+        val b = resultB.await()
+
+        Log.d(tag, "supervisorScope -> a=$a, failing=$failing, b=$b")
+        // Notice: even though fetchFailing() threw, fetchA/fetchB still completed fine
+        // because the failure didn't cancel its siblings.
+        "a=${a.getOrNull()}, b=${b.getOrNull()}"
+    }
+
+
+    // - Temporarily switches the CURRENT coroutine from default Main (UI caller) to IO.
+    // - Use for one sequential block (file/db/network work), then it resumes on Main.
+    suspend fun demoWithContext(): String = withContext(Dispatchers.IO) {
+        // pretend this is a blocking file/disk read
+        Thread.sleep(50)
+        "file contents"
+    }
+
+    LaunchedEffect(Unit) {
+        demoCoroutineScope()
+        demoCoroutineScopeCancellation()
+
+        val supervisorSummary = demoSupervisorScope()
+        Log.d(tag, "supervisorScope summary -> $supervisorSummary")
+
+        val fileContents = demoWithContext()
+        Log.d(tag, "withContext -> $fileContents")  // runs on Main
+    }
 }
 
 @Composable
