@@ -161,10 +161,124 @@ class MainActivity : ComponentActivity() {
             //  AutoScrolling(postsViewModelNav)
             //  ValidateForm(formViewmodel)
             // PullToRefresh(postsViewModelPullToRefresh)
-           // inMemoryPagination(postsViewModelPagination)
-            SimpleShowcaseScreen()
+            // inMemoryPagination(postsViewModelPagination)
+            // SimpleShowcaseScreen()
+            // ScopeFunctions()
+            DataStructures()
         }
     }
+}
+
+@Composable
+fun DataStructures() {
+    data class Task(val id: String, val priority: String)
+
+    fun main() {
+        // 1. mutableListOf(), mutableMapOf(), and mutableSetOf()
+        val items = mutableListOf("a", "b")
+        items.add("c")
+        Log.d("DataStructures", "items: $items, first: ${items.first()}")
+
+        val scores = mutableMapOf("alice" to 90, "bob" to 85)
+        scores["carol"] = 95
+        val bobScore = scores["bob"]
+        Log.d("DataStructures", "scores: $scores, bobScore: $bobScore")
+
+        val seenIds = mutableSetOf(101, 102)
+        val addedDuplicate = seenIds.add(102) // false: duplicate ignored
+        val has102 = 102 in seenIds // true: membership check
+        Log.d("DataStructures", "seenIds: $seenIds, addedDuplicate: $addedDuplicate, has102: $has102")
+
+        // 2. ArrayDeque: Stack (LIFO) and Queue / BFS (FIFO)
+        val stack = ArrayDeque<String>()
+        stack.addLast("first")
+        stack.addLast("second")
+        val popped = stack.removeLastOrNull()
+        Log.d("DataStructures", "popped: $popped, remaining stack: $stack")
+
+        val queue = ArrayDeque<Int>()
+        queue.addLast(1)
+        queue.addLast(2)
+        val nextNode = queue.removeFirstOrNull()
+        Log.d("DataStructures", "nextNode: $nextNode, remaining queue: $queue")
+
+        // 3. map, mapNotNull, and flatMap
+        val words = listOf("1", "two", "3")
+        val upper = words.map { it.uppercase() }
+        Log.d("DataStructures", "upper: $upper")
+
+        val numbers = words.mapNotNull { it.toIntOrNull() }
+        Log.d("DataStructures", "numbers: $numbers")
+
+        val nestedLists: List<List<Int>> = listOf(
+            listOf(1, 2),
+            listOf(3, 4),
+            listOf(5)
+        )
+        val flattened: List<Int> = nestedLists.flatMap { it }
+        Log.d("DataStructures", "flattened: $flattened")
+
+        val lazyFlattened: Sequence<Int> = nestedLists.asSequence().flatMap { it }
+        Log.d("DataStructures", "lazyFlattened: ${lazyFlattened.toList()}")
+
+        // 4. filter and partition
+        val nums = listOf(1, 2, 3, 4, 5)
+        val evens = nums.filter { it % 2 == 0 }
+        Log.d("DataStructures", "evens: $evens")
+
+        val (matching, rest) = nums.partition { it > 3 }
+        Log.d("DataStructures", "matching: $matching, rest: $rest")
+
+        // 5. associateBy and groupBy
+        val tasks = listOf(
+            Task("t1", "high"),
+            Task("t2", "low"),
+            Task("t1", "low")
+        )
+
+        val byId = tasks.associateBy { it.id }
+        Log.d("DataStructures", "--- byId entries ---")
+        for ((id, task) in byId) {
+            Log.d("DataStructures", "key=$id -> value=$task")
+        }
+
+        val byPriority = tasks.groupBy { it.priority }
+        Log.d("DataStructures", "--- byPriority entries ---")
+        byPriority.forEach { (priority, taskList) ->
+            Log.d("DataStructures", "key=$priority -> values=$taskList")
+        }
+    }
+}
+
+@Composable
+fun ScopeFunctions() {
+    val tag = "UserProfileDemo"
+
+    val user = UserProfile(name = "Alex").apply {
+        email = "alex@example.com"
+        isActive = true
+    }
+
+    val verifiedUser = user.also {
+        Log.d(tag, "Created profile for ${it.name}")
+    }
+
+    val emailDomain = verifiedUser.email?.let { emailAddress ->
+        Log.d(tag, "Checking email: $emailAddress")
+        emailAddress.substringAfter("@")
+    }
+    Log.d(tag, "Extracted domain: $emailDomain")
+
+    val statusMessage = verifiedUser.run {
+        if (isActive) "$name is ready to receive notifications." else "$name is inactive."
+    }
+    Log.d(tag, statusMessage)
+
+    val summary = with(verifiedUser) {
+        "Summary -> Name: $name | Email: $email | Active: $isActive"
+    }
+    Log.d(tag, summary)
+
 }
 
 @Composable
@@ -176,16 +290,16 @@ fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
         derivedStateOf {
             val layoutinfo = liststate.layoutInfo
             val totalitems = layoutinfo.totalItemsCount
-            val lastvisibleIndex = layoutinfo.visibleItemsInfo.lastOrNull()?.index?:0
+            val lastvisibleIndex = layoutinfo.visibleItemsInfo.lastOrNull()?.index ?: 0
 
-            totalitems > 0 && lastvisibleIndex >= (totalitems-3)
+            totalitems > 0 && lastvisibleIndex >= (totalitems - 3)
         }
     }
 
     LaunchedEffect(shouldLoadMore.value) {
-        if(shouldLoadMore.value ){
+        if (shouldLoadMore.value) {
             val successState = uistate as? PostUIStatePagination.Success
-            if(successState != null && !successState.isPaging && successState.hasmorepage){
+            if (successState != null && !successState.isPaging && successState.hasmorepage) {
                 postsViewModelPagination.loadNextPage()
             }
         }
@@ -201,16 +315,19 @@ fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
                 )
             )
 
-            is PostUIStatePagination.Success ->{
+            is PostUIStatePagination.Success -> {
                 LazyColumn(modifier = Modifier.fillMaxSize(), state = liststate) {
-                    items(state.posts, key = {it.id}) { post ->
+                    items(state.posts, key = { it.id }) { post ->
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(text = "post title ${post.title}")
                         }
                     }
-                    if(state.isPaging){
+                    if (state.isPaging) {
                         item {
-                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center){
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
                             }
                         }
@@ -219,6 +336,7 @@ fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
                 }
 
             }
+
             is PostUIStatePagination.Error -> Text(
                 "error ${state.message}",
                 modifier = Modifier.align(Alignment.Center)
