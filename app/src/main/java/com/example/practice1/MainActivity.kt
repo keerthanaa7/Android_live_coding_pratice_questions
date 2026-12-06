@@ -2,6 +2,11 @@ package com.example.practice1
 
 import android.os.Bundle
 import android.util.Log
+import PostItem
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -83,11 +88,14 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.navArgument
 import coil.compose.AsyncImage
 import com.example.practice1.ui.theme.Practice1Theme
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     companion object {
         const val TAG = "MainActivity"
@@ -157,10 +165,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val normalPostViewModel: NormalPostViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                NormalPostViewModel(postRepository)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            NormalPostScreen(normalPostViewModel)
+            //SimplePostScreen()
             //SearchDebounce(postsViewModelSearch)
             // Navigation(postsViewModelNav)
             // Timer(postsViewModelTimer)
@@ -170,17 +188,15 @@ class MainActivity : ComponentActivity() {
             // inMemoryPagination(postsViewModelPagination)
             // SimpleShowcaseScreen()
             // ScopeFunctions()
-             CoroutineScopeConcepts()
-           // DataStructures()
+            // CoroutineScopeConcepts()
+            // DataStructures()
         }
     }
 }
 
 @Composable
 fun DataStructures() {
-    data class Task(val id: String, val priority: String)
 
-    fun main() {
         // 1. mutableListOf(), mutableMapOf(), and mutableSetOf()
         val items = mutableListOf("a", "b")
         items.add("c")
@@ -254,7 +270,6 @@ fun DataStructures() {
         byPriority.forEach { (priority, taskList) ->
             Log.d("DataStructures", "key=$priority -> values=$taskList")
         }
-    }
 }
 
 @Composable
@@ -662,6 +677,43 @@ fun Navigation(postsViewModelNav: PostsViewModelNav) {
         }
     }
 
+}
+
+@Composable
+fun SimplePostScreen(
+    viewModel: SimplePostViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (val state = uiState) {
+            is SimplePostUiState.Loading -> {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+            is SimplePostUiState.Success -> {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(state.posts, key = { it.id }) { post ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            Text(text = post.title, style = MaterialTheme.typography.titleMedium)
+                            Text(text = post.body, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+            is SimplePostUiState.Error -> {
+                Text(
+                    text = "Error: ${state.message}",
+                    modifier = Modifier.align(Alignment.Center),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
 }
 
 @Composable
