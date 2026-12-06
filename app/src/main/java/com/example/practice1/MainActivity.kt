@@ -77,6 +77,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
@@ -173,17 +174,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val roomDemoViewModel: RoomDemoViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            NormalPostScreen(normalPostViewModel)
+            RoomDemoScreen(roomDemoViewModel)
+            //WorkManagerDemoScreen(normalPostViewModel)
             //SimplePostScreen()
             //SearchDebounce(postsViewModelSearch)
             // Navigation(postsViewModelNav)
             // Timer(postsViewModelTimer)
-            //  AutoScrolling(postsViewModelNav)
-            //  ValidateForm(formViewmodel)
+            // AutoScrolling(postsViewModelNav)
+            // ValidateForm(formViewmodel)
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // SimpleShowcaseScreen()
@@ -1014,6 +1018,31 @@ private fun TaskFeed(modifier: Modifier = Modifier) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun WorkManagerDemoScreen(viewModel: NormalPostViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = {
+                WorkManagerScheduler.scheduleSync(context)
+                scope.launch {
+                    snackbarHostState.showSnackbar("WorkManager Sync Enqueued!")
+                }
+            }) {
+                Icon(Icons.Default.Add, contentDescription = "Trigger Sync")
+            }
+        }
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding)) {
+            NormalPostScreen(viewModel)
         }
     }
 }
