@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -876,6 +877,45 @@ fun Navigation(postsViewModelNav: PostsViewModelNav) {
             val post = backstackentry.arguments?.get("post")
             PostDetaiilScreen(post as String)
         }
+    }
+
+}
+
+@Composable
+fun PostHomeScreen(postsViewModelNav: PostsViewModelNav, onPostClick: (String) -> Unit) {
+    // Navigation list source screen.
+    // Observes list loading/success/error states, renders the list and row UI inline,
+    // and delegates row clicks upward. Clicked item data is passed to detail route by parent NavHost.
+    val uistate by postsViewModelNav.UIstate.collectAsStateWithLifecycle()
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (val state = uistate) {
+            is PostUIStateNav.Loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            is PostUIStateNav.Success -> {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(state.posts, key = { it.id }) { post ->
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Column(modifier = Modifier.fillMaxSize().clickable { onPostClick(post.title) }) {
+                                Text(text = "post ${post.title}")
+                                Text(text = "post ${post.body}")
+                            }
+                        }
+                        HorizontalDivider(thickness = 1.dp)
+                    }
+                }
+            }
+            is PostUIStateNav.Error -> Text(text = "error ${state.message}", modifier = Modifier.align(Alignment.Center))
+        }
+
+    }
+}
+
+@Composable
+fun PostDetaiilScreen(posttitle: String?) {
+    // Detail destination for list->detail navigation.
+    // Receives selected item data from route arguments.
+    // Renders a minimal detail view for verification during interviews.
+    Box(modifier = Modifier.fillMaxSize()) {
+        Text("post title is ${posttitle}")
     }
 
 }
