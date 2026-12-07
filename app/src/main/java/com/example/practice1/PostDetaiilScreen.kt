@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 
 @Composable
 fun PostDetaiilScreen(posttitle: String?){
+    // Detail destination for list->detail navigation.
+    // Receives selected item data from route arguments.
+    // Renders a minimal detail view for verification during interviews.
     Box(modifier = Modifier.fillMaxSize()){
         Text("post title is ${posttitle}")
     }

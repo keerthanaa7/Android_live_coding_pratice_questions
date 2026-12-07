@@ -23,6 +23,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PostHomeScreen(postsViewModelNav: PostsViewModelNav, onPostClick:(String) -> Unit){
+    // Navigation list source screen.
+    // Observes list loading/success/error states and delegates row clicks upward.
+    // Clicked item data is passed to detail route by parent NavHost.
     val uistate by postsViewModelNav.UIstate.collectAsStateWithLifecycle()
     Box(modifier = Modifier.fillMaxSize()){
         when(val state = uistate){
@@ -35,6 +38,9 @@ fun PostHomeScreen(postsViewModelNav: PostsViewModelNav, onPostClick:(String) ->
 
 @Composable
 fun LoadPosts(postlist: List<PostItem>,onPostClick:(String) -> Unit ){
+    // Reusable list renderer for navigation sample.
+    // Displays posts in a LazyColumn and forwards click events per row.
+    // Keeps row rendering logic separate from state handling logic.
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(postlist, key = {it.id}){post ->
             DisplayEachItem(post, onPostClick)
@@ -45,6 +51,9 @@ fun LoadPosts(postlist: List<PostItem>,onPostClick:(String) -> Unit ){
 
 @Composable
 fun DisplayEachItem(post :PostItem,onPostClick:(String) -> Unit  ){
+    // Single clickable list row for navigation demo.
+    // Shows title/body preview and emits the selected post identifier.
+    // Used by list screen to trigger navigation to detail.
     Row(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().clickable{onPostClick(post.title)}) {
             Text(text = "post ${post.title}")

@@ -190,22 +190,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-           // RoomDemoScreen(roomDemoViewModel)
-            //FlowPatternsDemoScreen(flowPatternsViewModel)
-            StateRestorationDemoScreen(stateRestorationDemoViewModel)
-            //WorkManagerDemoScreen(normalPostViewModel)
             //SimplePostScreen()
             //SearchDebounce(postsViewModelSearch)
             // Navigation(postsViewModelNav)
+            // ScopeFunctions()
+            // CoroutineScopeConcepts()
+            // SimpleShowcaseScreen()
+            // DataStructures()
             // Timer(postsViewModelTimer)
             // AutoScrolling(postsViewModelNav)
             // ValidateForm(formViewmodel)
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
-            // SimpleShowcaseScreen()
-            // ScopeFunctions()
-            // CoroutineScopeConcepts()
-            // DataStructures()
+            // RoomDemoScreen(roomDemoViewModel)
+            //FlowPatternsDemoScreen(flowPatternsViewModel)
+            // StateRestorationDemoScreen(stateRestorationDemoViewModel)
+            //WorkManagerDemoScreen(normalPostViewModel)
         }
     }
 }
@@ -315,79 +315,79 @@ fun FlowPatternsDemoScreen(viewModel: FlowPatternsViewModel) {
 @Composable
 fun DataStructures() {
 
-        // 1. mutableListOf(), mutableMapOf(), and mutableSetOf()
-        val items = mutableListOf("a", "b")
-        items.add("c")
-        Log.d("DataStructures", "items: $items, first: ${items.first()}")
+    // 1. mutableListOf(), mutableMapOf(), and mutableSetOf()
+    val items = mutableListOf("a", "b")
+    items.add("c")
+    Log.d("DataStructures", "items: $items, first: ${items.first()}")
 
-        val scores = mutableMapOf("alice" to 90, "bob" to 85)
-        scores["carol"] = 95
-        val bobScore = scores["bob"]
-        Log.d("DataStructures", "scores: $scores, bobScore: $bobScore")
+    val scores = mutableMapOf("alice" to 90, "bob" to 85)
+    scores["carol"] = 95
+    val bobScore = scores["bob"]
+    Log.d("DataStructures", "scores: $scores, bobScore: $bobScore")
 
-        val seenIds = mutableSetOf(101, 102)
-        val addedDuplicate = seenIds.add(102) // false: duplicate ignored
-        val has102 = 102 in seenIds // true: membership check
-        Log.d("DataStructures", "seenIds: $seenIds, addedDuplicate: $addedDuplicate, has102: $has102")
+    val seenIds = mutableSetOf(101, 102)
+    val addedDuplicate = seenIds.add(102) // false: duplicate ignored
+    val has102 = 102 in seenIds // true: membership check
+    Log.d("DataStructures", "seenIds: $seenIds, addedDuplicate: $addedDuplicate, has102: $has102")
 
-        // 2. ArrayDeque: Stack (LIFO) and Queue / BFS (FIFO)
-        val stack = ArrayDeque<String>()
-        stack.addLast("first")
-        stack.addLast("second")
-        val popped = stack.removeLastOrNull()
-        Log.d("DataStructures", "popped: $popped, remaining stack: $stack")
+    // 2. ArrayDeque: Stack (LIFO) and Queue / BFS (FIFO)
+    val stack = ArrayDeque<String>()
+    stack.addLast("first")
+    stack.addLast("second")
+    val popped = stack.removeLastOrNull()
+    Log.d("DataStructures", "popped: $popped, remaining stack: $stack")
 
-        val queue = ArrayDeque<Int>()
-        queue.addLast(1)
-        queue.addLast(2)
-        val nextNode = queue.removeFirstOrNull()
-        Log.d("DataStructures", "nextNode: $nextNode, remaining queue: $queue")
+    val queue = ArrayDeque<Int>()
+    queue.addLast(1)
+    queue.addLast(2)
+    val nextNode = queue.removeFirstOrNull()
+    Log.d("DataStructures", "nextNode: $nextNode, remaining queue: $queue")
 
-        // 3. map, mapNotNull, and flatMap
-        val words = listOf("1", "two", "3")
-        val upper = words.map { it.uppercase() }
-        Log.d("DataStructures", "upper: $upper")
+    // 3. map, mapNotNull, and flatMap
+    val words = listOf("1", "two", "3")
+    val upper = words.map { it.uppercase() }
+    Log.d("DataStructures", "upper: $upper")
 
-        val numbers = words.mapNotNull { it.toIntOrNull() }
-        Log.d("DataStructures", "numbers: $numbers")
+    val numbers = words.mapNotNull { it.toIntOrNull() }
+    Log.d("DataStructures", "numbers: $numbers")
 
-        val nestedLists: List<List<Int>> = listOf(
-            listOf(1, 2),
-            listOf(3, 4),
-            listOf(5)
-        )
-        val flattened: List<Int> = nestedLists.flatMap { it }
-        Log.d("DataStructures", "flattened: $flattened")
+    val nestedLists: List<List<Int>> = listOf(
+        listOf(1, 2),
+        listOf(3, 4),
+        listOf(5)
+    )
+    val flattened: List<Int> = nestedLists.flatMap { it }
+    Log.d("DataStructures", "flattened: $flattened")
 
-        val lazyFlattened: Sequence<Int> = nestedLists.asSequence().flatMap { it }
-        Log.d("DataStructures", "lazyFlattened: ${lazyFlattened.toList()}")
+    val lazyFlattened: Sequence<Int> = nestedLists.asSequence().flatMap { it }
+    Log.d("DataStructures", "lazyFlattened: ${lazyFlattened.toList()}")
 
-        // 4. filter and partition
-        val nums = listOf(1, 2, 3, 4, 5)
-        val evens = nums.filter { it % 2 == 0 }
-        Log.d("DataStructures", "evens: $evens")
+    // 4. filter and partition
+    val nums = listOf(1, 2, 3, 4, 5)
+    val evens = nums.filter { it % 2 == 0 }
+    Log.d("DataStructures", "evens: $evens")
 
-        val (matching, rest) = nums.partition { it > 3 }
-        Log.d("DataStructures", "matching: $matching, rest: $rest")
+    val (matching, rest) = nums.partition { it > 3 }
+    Log.d("DataStructures", "matching: $matching, rest: $rest")
 
-        // 5. associateBy and groupBy
-        val tasks = listOf(
-            Task("t1", "high"),
-            Task("t2", "low"),
-            Task("t1", "low")
-        )
+    // 5. associateBy and groupBy
+    val tasks = listOf(
+        Task("t1", "high"),
+        Task("t2", "low"),
+        Task("t1", "low")
+    )
 
-        val byId = tasks.associateBy { it.id }
-        Log.d("DataStructures", "--- byId entries ---")
-        for ((id, task) in byId) {
-            Log.d("DataStructures", "key=$id -> value=$task")
-        }
+    val byId = tasks.associateBy { it.id }
+    Log.d("DataStructures", "--- byId entries ---")
+    for ((id, task) in byId) {
+        Log.d("DataStructures", "key=$id -> value=$task")
+    }
 
-        val byPriority = tasks.groupBy { it.priority }
-        Log.d("DataStructures", "--- byPriority entries ---")
-        byPriority.forEach { (priority, taskList) ->
-            Log.d("DataStructures", "key=$priority -> values=$taskList")
-        }
+    val byPriority = tasks.groupBy { it.priority }
+    Log.d("DataStructures", "--- byPriority entries ---")
+    byPriority.forEach { (priority, taskList) ->
+        Log.d("DataStructures", "key=$priority -> values=$taskList")
+    }
 }
 
 @Composable
@@ -533,6 +533,9 @@ fun CoroutineScopeConcepts() {
 
 @Composable
 fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
+    // Pagination / Infinite Scrolling demo.
+    // Loads next chunk when user scrolls near the end and shows a paging footer loader.
+    // Prevents duplicate loads while a page request is already in progress.
     val uistate by postsViewModelPagination.uistate.collectAsStateWithLifecycle()
     val liststate = rememberLazyListState()
 
@@ -599,6 +602,9 @@ fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
+    // Pull-to-refresh demo for network data.
+    // Keeps existing list visible and only toggles refresh spinner state.
+    // Reloads data without losing current UI context.
     val uistate by postsViewModelPullToRefresh.uistate.collectAsStateWithLifecycle()
     Box(
         modifier = Modifier
@@ -634,6 +640,9 @@ fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
 
 @Composable
 fun ValidateForm(formViewModel: FormViewModel) {
+    // Validated form state management demo.
+    // Shows field-level validation errors and submit action from one ViewModel state.
+    // Demonstrates input + error + success transitions in Compose.
     val uistate by formViewModel.uistate.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -669,6 +678,9 @@ fun ValidateForm(formViewModel: FormViewModel) {
 
 @Composable
 fun AutoScrolling(postsViewModelNav: PostsViewModelNav) {
+    // Auto-scrolling list/carousel demo.
+    // Advances items at a fixed interval using coroutine timing.
+    // FAB toggles play/pause to control auto-scroll behavior.
     val uistate by postsViewModelNav.UIstate.collectAsStateWithLifecycle()
     val liststate = rememberLazyListState()
     var isPlaying by remember { mutableStateOf(true) }
@@ -730,6 +742,9 @@ fun AutoScrolling(postsViewModelNav: PostsViewModelNav) {
 
 @Composable
 fun Timer(postsViewModelTimer: PostsViewModelTimer) {
+    // Live-updating row demo.
+    // Renders countdown/timer values that update over time per item.
+    // Keeps updates scoped to row state instead of full-list refreshes.
     val uistate by postsViewModelTimer.uistate.collectAsStateWithLifecycle()
     Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uistate) {
@@ -778,6 +793,9 @@ fun DisplayEachRow(post: PostItemTimer) {
 
 @Composable
 fun Navigation(postsViewModelNav: PostsViewModelNav) {
+    // List-to-detail navigation demo.
+    // Uses NavHost routes and navArgument to pass selected data.
+    // Represents end-to-end list selection -> detail rendering flow.
     val navcontroller = rememberNavController()
     NavHost(navController = navcontroller, startDestination = "post home screen") {
         composable(route = "post home screen") {
@@ -801,6 +819,9 @@ fun Navigation(postsViewModelNav: PostsViewModelNav) {
 fun SimplePostScreen(
     viewModel: SimplePostViewModel = hiltViewModel()
 ) {
+    // API fetch + LazyColumn rendering demo.
+    // Collects ViewModel state and handles loading/success/error branches.
+    // Used as baseline list screen for network-driven Compose UI.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -808,6 +829,7 @@ fun SimplePostScreen(
             is SimplePostUiState.Loading -> {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
+
             is SimplePostUiState.Success -> {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(state.posts, key = { it.id }) { post ->
@@ -823,6 +845,7 @@ fun SimplePostScreen(
                     }
                 }
             }
+
             is SimplePostUiState.Error -> {
                 Text(
                     text = "Error: ${state.message}",
@@ -836,6 +859,9 @@ fun SimplePostScreen(
 
 @Composable
 fun SearchDebounce(postsViewModelSearch: PostsViewModelSearch) {
+    // Search with debounce + async handling demo.
+    // Search input updates ViewModel query state and debounced stream processing.
+    // Helps avoid noisy fetch/filter calls while user is typing.
     val search by postsViewModelSearch.searchQuery.collectAsStateWithLifecycle()
     val uistate by postsViewModelSearch.uistate.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize()) {
@@ -878,6 +904,9 @@ fun SearchDebounce(postsViewModelSearch: PostsViewModelSearch) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SimpleShowcaseScreen() {
+    // End-to-end Compose UI showcase.
+    // Combines reusable building blocks, transient state, and user interactions.
+    // Useful as a compact "small feature" interview walkthrough.
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 

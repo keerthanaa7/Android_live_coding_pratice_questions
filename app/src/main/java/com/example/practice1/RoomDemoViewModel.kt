@@ -10,6 +10,12 @@ import kotlinx.coroutines.launch
 
 class RoomDemoViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AppDatabase.getDatabase(application).postDao()
+    private val repository = PostRepository()
+
+    init {
+        // Show cached DB data immediately, then refresh it from network.
+        refreshFromApi()
+    }
 
     // Reactively observe table changes as a StateFlow
     val posts: StateFlow<List<PostEntity>> = dao.getAllPostsFlow()
@@ -19,15 +25,23 @@ class RoomDemoViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList()
         )
 
-    fun addSamplePost() {
+    fun refreshFromApi() {
         viewModelScope.launch {
-            val randomId = (1..1000).random()
-            val newPost = PostEntity(
-                id = randomId,
-                title = "Room Post #$randomId",
-                body = "This is stored locally in Room database."
-            )
-            dao.insertPosts(listOf(newPost))
+            runCatching { repository.getPosts() }
+                .onSuccess { apiPosts ->
+                    val entities = apiPosts.map { item ->
+                        PostEntity(
+                            id = item.id,
+                            title = item.title,
+                            body = item.body
+                        )
+                    }
+                    dao.clearPosts()
+                    dao.insertPosts(entities)
+                }
+                .onFailure {
+                    // Keep existing cached rows if network fails.
+                }
         }
     }
 

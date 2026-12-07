@@ -23,6 +23,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun RoomDemoScreen(viewModel: RoomDemoViewModel) {
+    // Offline cache with Room demo.
+    // Reads cached posts from local DB flow and renders them as the UI source of truth.
+    // Refresh action fetches API data and re-populates cache for updated display.
     val posts by viewModel.posts.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -34,10 +37,10 @@ fun RoomDemoScreen(viewModel: RoomDemoViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Button(
-                    onClick = { viewModel.addSamplePost() },
+                    onClick = { viewModel.refreshFromApi() },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Add Room Post")
+                    Text("Refresh from API")
                 }
                 Button(
                     onClick = { viewModel.clearAllPosts() },
@@ -55,7 +58,7 @@ fun RoomDemoScreen(viewModel: RoomDemoViewModel) {
         ) {
             if (posts.isEmpty()) {
                 Text(
-                    text = "No posts in Room Database. Tap 'Add Room Post'!",
+                    text = "No cached posts yet. Tap 'Refresh from API'!",
                     modifier = Modifier.align(Alignment.Center),
                     style = MaterialTheme.typography.bodyLarge
                 )

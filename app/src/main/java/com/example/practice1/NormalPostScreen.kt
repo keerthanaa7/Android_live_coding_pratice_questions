@@ -20,6 +20,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun NormalPostScreen(viewModel: NormalPostViewModel) {
+    // API list rendering demo with explicit UI states.
+    // Displays loading spinner, fetched list content, or error message from ViewModel state.
+    // Useful baseline for loading/error/empty state interview discussion.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
