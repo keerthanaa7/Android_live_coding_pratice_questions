@@ -197,7 +197,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            //SimplePostScreen()
+            //SimplePostScreen() - done
             //SearchDebounce(postsViewModelSearch)
             // Navigation(postsViewModelNav)
             // AutoScrolling(postsViewModelNav)
