@@ -185,6 +185,13 @@ class MainActivity : ComponentActivity() {
     private val roomDemoViewModel: RoomDemoViewModel by viewModels()
     private val flowPatternsViewModel: FlowPatternsViewModel by viewModels()
     private val stateRestorationDemoViewModel: StateRestorationDemoViewModel by viewModels()
+    private val listItemActionsViewModel: ListItemActionsViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                ListItemActionsViewModel(postRepository)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -193,12 +200,13 @@ class MainActivity : ComponentActivity() {
             //SimplePostScreen()
             //SearchDebounce(postsViewModelSearch)
             // Navigation(postsViewModelNav)
+            // AutoScrolling(postsViewModelNav)
+            //ListItemActionsScreen(listItemActionsViewModel)
             // ScopeFunctions()
             // CoroutineScopeConcepts()
             // SimpleShowcaseScreen()
             // DataStructures()
             // Timer(postsViewModelTimer)
-            // AutoScrolling(postsViewModelNav)
             // ValidateForm(formViewmodel)
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
@@ -306,6 +314,81 @@ fun FlowPatternsDemoScreen(viewModel: FlowPatternsViewModel) {
                 }
                 Button(onClick = { viewModel.sendWithTryEmit() }) {
                     Text("tryEmit")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ListItemActionsScreen(viewModel: ListItemActionsViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    when (val state = uiState) {
+        is ListItemActionsUiState.Loading -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        is ListItemActionsUiState.Error -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("Error: ${state.message}")
+                Button(onClick = viewModel::fetchPosts) {
+                    Text("Retry")
+                }
+            }
+        }
+
+        is ListItemActionsUiState.Success -> {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                items(state.items, key = { it.id }) { item ->
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "${if (item.isSelected) "[Selected] " else ""}${if (item.isFavorite) "[Fav] " else ""}${item.title}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(text = item.body, style = MaterialTheme.typography.bodyMedium)
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(onClick = { viewModel.toggleFavorite(item.id) }) {
+                                Text(if (item.isFavorite) "Unfavorite" else "Favorite")
+                            }
+                            Button(onClick = { viewModel.toggleSelect(item.id) }) {
+                                Text(if (item.isSelected) "Unselect" else "Select")
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(onClick = { viewModel.updateTitle(item.id) }) {
+                                Text("Update")
+                            }
+                            Button(onClick = { viewModel.deleteItem(item.id) }) {
+                                Text("Delete")
+                            }
+                        }
+                    }
+                    HorizontalDivider()
                 }
             }
         }
@@ -533,9 +616,6 @@ fun CoroutineScopeConcepts() {
 
 @Composable
 fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
-    // Pagination / Infinite Scrolling demo.
-    // Loads next chunk when user scrolls near the end and shows a paging footer loader.
-    // Prevents duplicate loads while a page request is already in progress.
     val uistate by postsViewModelPagination.uistate.collectAsStateWithLifecycle()
     val liststate = rememberLazyListState()
 
@@ -602,9 +682,6 @@ fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
-    // Pull-to-refresh demo for network data.
-    // Keeps existing list visible and only toggles refresh spinner state.
-    // Reloads data without losing current UI context.
     val uistate by postsViewModelPullToRefresh.uistate.collectAsStateWithLifecycle()
     Box(
         modifier = Modifier
@@ -640,9 +717,6 @@ fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
 
 @Composable
 fun ValidateForm(formViewModel: FormViewModel) {
-    // Validated form state management demo.
-    // Shows field-level validation errors and submit action from one ViewModel state.
-    // Demonstrates input + error + success transitions in Compose.
     val uistate by formViewModel.uistate.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -678,9 +752,6 @@ fun ValidateForm(formViewModel: FormViewModel) {
 
 @Composable
 fun AutoScrolling(postsViewModelNav: PostsViewModelNav) {
-    // Auto-scrolling list/carousel demo.
-    // Advances items at a fixed interval using coroutine timing.
-    // FAB toggles play/pause to control auto-scroll behavior.
     val uistate by postsViewModelNav.UIstate.collectAsStateWithLifecycle()
     val liststate = rememberLazyListState()
     var isPlaying by remember { mutableStateOf(true) }
@@ -742,9 +813,6 @@ fun AutoScrolling(postsViewModelNav: PostsViewModelNav) {
 
 @Composable
 fun Timer(postsViewModelTimer: PostsViewModelTimer) {
-    // Live-updating row demo.
-    // Renders countdown/timer values that update over time per item.
-    // Keeps updates scoped to row state instead of full-list refreshes.
     val uistate by postsViewModelTimer.uistate.collectAsStateWithLifecycle()
     Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uistate) {
@@ -793,9 +861,6 @@ fun DisplayEachRow(post: PostItemTimer) {
 
 @Composable
 fun Navigation(postsViewModelNav: PostsViewModelNav) {
-    // List-to-detail navigation demo.
-    // Uses NavHost routes and navArgument to pass selected data.
-    // Represents end-to-end list selection -> detail rendering flow.
     val navcontroller = rememberNavController()
     NavHost(navController = navcontroller, startDestination = "post home screen") {
         composable(route = "post home screen") {
@@ -819,9 +884,6 @@ fun Navigation(postsViewModelNav: PostsViewModelNav) {
 fun SimplePostScreen(
     viewModel: SimplePostViewModel = hiltViewModel()
 ) {
-    // API fetch + LazyColumn rendering demo.
-    // Collects ViewModel state and handles loading/success/error branches.
-    // Used as baseline list screen for network-driven Compose UI.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -859,9 +921,6 @@ fun SimplePostScreen(
 
 @Composable
 fun SearchDebounce(postsViewModelSearch: PostsViewModelSearch) {
-    // Search with debounce + async handling demo.
-    // Search input updates ViewModel query state and debounced stream processing.
-    // Helps avoid noisy fetch/filter calls while user is typing.
     val search by postsViewModelSearch.searchQuery.collectAsStateWithLifecycle()
     val uistate by postsViewModelSearch.uistate.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize()) {
@@ -904,9 +963,6 @@ fun SearchDebounce(postsViewModelSearch: PostsViewModelSearch) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SimpleShowcaseScreen() {
-    // End-to-end Compose UI showcase.
-    // Combines reusable building blocks, transient state, and user interactions.
-    // Useful as a compact "small feature" interview walkthrough.
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
