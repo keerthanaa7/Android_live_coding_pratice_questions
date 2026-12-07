@@ -2,6 +2,7 @@ package com.example.practice1
 
 import android.os.Bundle
 import android.util.Log
+import android.content.Context
 import PostItem
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,12 +69,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
@@ -177,13 +184,15 @@ class MainActivity : ComponentActivity() {
 
     private val roomDemoViewModel: RoomDemoViewModel by viewModels()
     private val flowPatternsViewModel: FlowPatternsViewModel by viewModels()
+    private val stateRestorationDemoViewModel: StateRestorationDemoViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
            // RoomDemoScreen(roomDemoViewModel)
-            FlowPatternsDemoScreen(flowPatternsViewModel)
+            //FlowPatternsDemoScreen(flowPatternsViewModel)
+            StateRestorationDemoScreen(stateRestorationDemoViewModel)
             //WorkManagerDemoScreen(normalPostViewModel)
             //SimplePostScreen()
             //SearchDebounce(postsViewModelSearch)
@@ -198,6 +207,65 @@ class MainActivity : ComponentActivity() {
             // CoroutineScopeConcepts()
             // DataStructures()
         }
+    }
+}
+
+private val Context.stateDemoDataStore by preferencesDataStore(name = "state_demo")
+private val DATASTORE_TEXT_KEY = stringPreferencesKey("datastore_text")
+
+private fun Context.dataStoreTextFlow() =
+    stateDemoDataStore.data.map { preferences -> preferences[DATASTORE_TEXT_KEY] ?: "" }
+
+private suspend fun Context.saveDataStoreText(value: String) {
+    stateDemoDataStore.edit { preferences -> preferences[DATASTORE_TEXT_KEY] = value }
+}
+
+@Composable
+fun StateRestorationDemoScreen(viewModel: StateRestorationDemoViewModel) {
+    var rememberText by remember { mutableStateOf("") }
+    var rememberSaveableText by rememberSaveable { mutableStateOf("") }
+    val vmText by viewModel.vmText.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val dataStoreText by context.dataStoreTextFlow().collectAsStateWithLifecycle(initialValue = "")
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("State Restoration Demo")
+
+        OutlinedTextField(
+            value = rememberText,
+            onValueChange = { rememberText = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("1) remember (not restored after process death)") }
+        )
+
+        OutlinedTextField(
+            value = rememberSaveableText,
+            onValueChange = { rememberSaveableText = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("2) rememberSaveable (saved/restored via Bundle)") }
+        )
+
+        OutlinedTextField(
+            value = vmText,
+            onValueChange = viewModel::onVmTextChanged,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("3) SavedStateHandle in ViewModel") }
+        )
+
+        OutlinedTextField(
+            value = dataStoreText,
+            onValueChange = { newValue ->
+                scope.launch { context.saveDataStoreText(newValue) }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("4) DataStore (persists across app restarts)") }
+        )
     }
 }
 
