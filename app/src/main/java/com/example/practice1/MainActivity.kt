@@ -72,6 +72,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
@@ -175,12 +176,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private val roomDemoViewModel: RoomDemoViewModel by viewModels()
+    private val flowPatternsViewModel: FlowPatternsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            RoomDemoScreen(roomDemoViewModel)
+           // RoomDemoScreen(roomDemoViewModel)
+            FlowPatternsDemoScreen(flowPatternsViewModel)
             //WorkManagerDemoScreen(normalPostViewModel)
             //SimplePostScreen()
             //SearchDebounce(postsViewModelSearch)
@@ -194,6 +197,49 @@ class MainActivity : ComponentActivity() {
             // ScopeFunctions()
             // CoroutineScopeConcepts()
             // DataStructures()
+        }
+    }
+}
+
+@Composable
+fun FlowPatternsDemoScreen(viewModel: FlowPatternsViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collectLatest { event ->
+            when (event) {
+                is FlowPatternsEvent.Message -> snackbarHostState.showSnackbar(event.value)
+            }
+        }
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(text = "Flow Patterns Demo")
+            Text(text = "Count: ${uiState.count}")
+            Text(text = "Last action: ${uiState.lastAction}")
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = { viewModel.incrementWithUpdate() }) {
+                    Text(".update")
+                }
+                Button(onClick = { viewModel.sendWithEmit() }) {
+                    Text("emit")
+                }
+                Button(onClick = { viewModel.sendWithTryEmit() }) {
+                    Text("tryEmit")
+                }
+            }
         }
     }
 }
