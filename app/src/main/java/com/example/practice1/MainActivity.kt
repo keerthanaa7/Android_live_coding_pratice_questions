@@ -199,12 +199,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             //SimplePostScreen() - done
-            //SearchDebounce(postsViewModelSearch)
-            // Navigation(postsViewModelNav)
-            // AutoScrolling(postsViewModelNav)
+            //SearchDebounce(postsViewModelSearch) - done
+            // Navigation(postsViewModelNav) -  done
+            // AutoScrolling(postsViewModelNav) - done
             //ListItemActionsScreen(listItemActionsViewModel)
-            // ScopeFunctions()
-            // CoroutineScopeConcepts()
+            // ScopeFunctions() - done
+            // CoroutineScopeConcepts() - done
             // SimpleShowcaseScreen()
             // DataStructures()
             // Timer(postsViewModelTimer)
@@ -478,31 +478,44 @@ fun DataStructures() {
 fun ScopeFunctions() {
     val tag = "UserProfileDemo"
 
+    // apply: receiver is `this`. Used to configure/initialize an object.
+    // RETURNS -> the object itself (receiver), not the lambda result.
     val user = UserProfile(name = "Alex").apply {
         email = "alex@example.com"
         isActive = true
     }
 
+    // also: receiver is `it`. Used for side-effects (logging, validation) without changing the object.
+    // RETURNS -> the object itself (receiver), not the lambda result.
     val verifiedUser = user.also {
         Log.d(tag, "Created profile for ${it.name}")
     }
 
+    // let: receiver is `it`. Commonly used for null-checks (?.let) and transforming a value.
+    // RETURNS -> the lambda's last expression not the receiver.
     val emailDomain = verifiedUser.email?.let { emailAddress ->
         Log.d(tag, "Checking email: $emailAddress")
         emailAddress.substringAfter("@")
     }
     Log.d(tag, "Extracted domain: $emailDomain")
 
+    // run: receiver is `this`. Used to execute a block and compute a result using the object's members directly.
+    // RETURNS -> the lambda's last expression , not the receiver.
     val statusMessage = verifiedUser.run {
         if (isActive) "$name is ready to receive notifications." else "$name is inactive."
     }
     Log.d(tag, statusMessage)
 
+    // with: NOT an extension function (not called via `.`), receiver is `this`. Used to group multiple calls on an object.
+    // RETURNS -> the lambda's last expression  not the receiver.
     val summary = with(verifiedUser) {
         "Summary -> Name: $name | Email: $email | Active: $isActive"
     }
     Log.d(tag, summary)
 
+    // Quick reference:
+    // Returns the RECEIVER OBJECT  -> apply, also
+    // Returns the LAMBDA RESULT    -> let, run, with
 }
 
 /**
@@ -532,12 +545,21 @@ fun CoroutineScopeConcepts() {
 
     // 1) coroutineScope { ... }
     // - Runs child coroutines in parallel and waits for all to finish.
-    // - Inherits the caller's context/dispatcher.
     // - Enforces structured concurrency with a child Job.
     // - If one child fails, siblings are cancelled and the error is rethrown.
     suspend fun demoCoroutineScope() = coroutineScope {
-        val a = async { fetchA() } // starts concurrently
-        val b = async { fetchB() } // starts concurrently
+        Log.d(tag, "demoCoroutineScope")
+        val a = async {
+            val result = fetchA()
+            Log.d(tag, "fetchA finished -> $result") // logs as soon as A completes
+            result
+        }
+        val b = async {
+            val result = fetchB()
+            Log.d(tag, "fetchB finished -> $result") // logs as soon as B completes (likely first, since delay is shorter)
+            result
+        }
+
         // async starts both tasks; awaitAll waits until both finish (or one fails)
         val results = awaitAll(a, b)
         Log.d(tag, "coroutineScope -> results=$results")
@@ -545,6 +567,7 @@ fun CoroutineScopeConcepts() {
 
     // Extra: in coroutineScope, one child failure cancels siblings.
     suspend fun demoCoroutineScopeCancellation() {
+        Log.d(tag, "demoCoroutineScopeCancellation")
         try {
             coroutineScope {
                 val taskA = async {
@@ -574,6 +597,7 @@ fun CoroutineScopeConcepts() {
     // - Best for independent parallel tasks where partial success is acceptable.
     // - Handle errors per child (try/catch or runCatching).
     suspend fun demoSupervisorScope(): String = supervisorScope {
+        Log.d(tag, "demoSupervisorScope")
         val resultA = async {
             runCatching { fetchA() }
         }
@@ -598,6 +622,7 @@ fun CoroutineScopeConcepts() {
     // - Temporarily switches the CURRENT coroutine from default Main (UI caller) to IO.
     // - Use for one sequential block (file/db/network work), then it resumes on Main.
     suspend fun demoWithContext(): String = withContext(Dispatchers.IO) {
+        Log.d(tag, "demoWithContext")
         // pretend this is a blocking file/disk read
         Thread.sleep(50)
         "file contents"
