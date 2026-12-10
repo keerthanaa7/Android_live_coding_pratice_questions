@@ -32,9 +32,11 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -205,8 +207,8 @@ class MainActivity : ComponentActivity() {
             //ListItemActionsScreen(listItemActionsViewModel)
             // ScopeFunctions() - done
             // CoroutineScopeConcepts() - done
-            // SimpleShowcaseScreen()
-            // DataStructures()
+           //  SimpleShowcaseScreen()
+             DataStructures()
             // Timer(postsViewModelTimer)
             // ValidateForm(formViewmodel)
             // PullToRefresh(postsViewModelPullToRefresh)
@@ -415,12 +417,14 @@ fun DataStructures() {
     Log.d("DataStructures", "seenIds: $seenIds, addedDuplicate: $addedDuplicate, has102: $has102")
 
     // 2. ArrayDeque: Stack (LIFO) and Queue / BFS (FIFO)
+    // Stack behavior: add + remove from the SAME end -> addLast() + removeLastOrNull() = LIFO (last in, first out).
     val stack = ArrayDeque<String>()
     stack.addLast("first")
     stack.addLast("second")
     val popped = stack.removeLastOrNull()
     Log.d("DataStructures", "popped: $popped, remaining stack: $stack")
 
+    // Queue behavior: add + remove from OPPOSITE ends -> addLast() + removeFirstOrNull() = FIFO (first in, first out).
     val queue = ArrayDeque<Int>()
     queue.addLast(1)
     queue.addLast(2)
@@ -431,6 +435,15 @@ fun DataStructures() {
     val words = listOf("1", "two", "3")
     val upper = words.map { it.uppercase() }
     Log.d("DataStructures", "upper: $upper")
+
+    // map example 2: Int -> Int (square each number)
+    val nums1to5 = listOf(1, 2, 3, 4, 5)
+    val squares = nums1to5.map { it * it }
+    Log.d("DataStructures", "squares: $squares")
+
+    // map example 3: Int -> Boolean (check even/odd)
+    val isEvenList = nums1to5.map { it % 2 == 0 }
+    Log.d("DataStructures", "isEvenList: $isEvenList")
 
     val numbers = words.mapNotNull { it.toIntOrNull() }
     Log.d("DataStructures", "numbers: $numbers")
@@ -1067,14 +1080,63 @@ fun SimpleShowcaseScreen() {
 
 @Composable
 private fun HeaderBox() {
+    // Box stacks its children on top of each other in the order they're declared.
+    // Here: background image (bottom-most) -> text/badges (top-most).
+    // Each child is independently positioned using Modifier.align(...).
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .height(160.dp)
+            .clip(RoundedCornerShape(8.dp))
             .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
-            .padding(8.dp)
     ) {
-        Text("Dashboard", modifier = Modifier.align(Alignment.CenterStart))
-        Text("Live", modifier = Modifier.align(Alignment.CenterEnd))
+        // 1) Big background image filling the whole Box.
+        AsyncImage(
+            model = "https://picsum.photos/seed/dashboard/600/300",
+            contentDescription = "Dashboard banner",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .matchParentSize() // matches the Box's size (requires BoxScope)
+        )
+
+        // 2) Top-start / top-end badges, overlapping the image directly.
+        Text(
+            "Dashboard",
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+        )
+        Text(
+            "Live",
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp)
+                .background(Color.Red, RoundedCornerShape(4.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+
+        // 3) A bottom-aligned title, overlapping the bottom of the image.
+        Text(
+            "Weekly Summary",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(8.dp)
+        )
+
+        // 4) Centered badge showing Box can stack any number of overlapping children.
+        Text(
+            "4 Updates",
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+                .background(Color(0x99000000), RoundedCornerShape(4.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
     }
 }
 
