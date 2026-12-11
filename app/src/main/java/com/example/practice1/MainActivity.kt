@@ -207,8 +207,8 @@ class MainActivity : ComponentActivity() {
             //ListItemActionsScreen(listItemActionsViewModel)
             // ScopeFunctions() - done
             // CoroutineScopeConcepts() - done
-           //  SimpleShowcaseScreen()
-             DataStructures()
+             SimpleShowcaseScreen()
+           //  DataStructures() - done
             // Timer(postsViewModelTimer)
             // ValidateForm(formViewmodel)
             // PullToRefresh(postsViewModelPullToRefresh)
@@ -1081,7 +1081,6 @@ fun SimpleShowcaseScreen() {
 @Composable
 private fun HeaderBox() {
     // Box stacks its children on top of each other in the order they're declared.
-    // Here: background image (bottom-most) -> text/badges (top-most).
     // Each child is independently positioned using Modifier.align(...).
     Box(
         modifier = Modifier
@@ -1188,28 +1187,41 @@ private fun InputRow() {
 
 @Composable
 private fun ToggleRow() {
-    var enabled by remember { mutableStateOf(true) }
-    var selected by remember { mutableStateOf("A") }
+    var switchChecked by remember { mutableStateOf(true) }
+    var selectedRadioOption by remember { mutableStateOf("A") }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
             .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Switch(checked = enabled, onCheckedChange = { enabled = it })
-        VerticalDivider(modifier = Modifier.height(24.dp))
-        listOf("A", "B").forEach { option ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(
-                    selected = selected == option,
-                    onClick = { selected = option }
-                )
-                Text(option)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Switch(checked = switchChecked, onCheckedChange = { switchChecked = it })
+            VerticalDivider(modifier = Modifier.height(24.dp))
+            listOf("A", "B").forEach { option ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = selectedRadioOption == option,
+                        onClick = { selectedRadioOption = option }
+                    )
+                    Text(option)
+                }
             }
         }
+
+        // Simple result based on current switch + radio selection.
+        Text(
+            if (switchChecked) {
+                "Switch ON, Option $selectedRadioOption selected"
+            } else {
+                "Switch OFF, Option $selectedRadioOption selected"
+            }
+        )
     }
 }
 
