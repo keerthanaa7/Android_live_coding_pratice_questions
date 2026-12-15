@@ -20,9 +20,7 @@ class FormViewModel: ViewModel() {
             val updatedstate = currenstate.copy(email = inputemail, emailError = emailerror)
             updatedstate.copy(isformValid =  isFormValid(updatedstate))
         }
-
     }
-
 
     fun onPasswordUpdated(inputpassword: String){
         val passworderror = if(inputpassword.isNotBlank() && inputpassword.length < 6){
