@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // RoomDemoScreen(roomDemoViewModel)
-            //FlowPatternsDemoScreen(flowPatternsViewModel)
+            FlowPatternsDemoScreen(flowPatternsViewModel)
             // StateRestorationDemoScreen(stateRestorationDemoViewModel)
             //WorkManagerDemoScreen(normalPostViewModel)
         }
@@ -290,7 +290,15 @@ fun FlowPatternsDemoScreen(viewModel: FlowPatternsViewModel) {
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
-                is FlowPatternsEvent.Message -> snackbarHostState.showSnackbar(event.value)
+                is FlowPatternsEvent.ShowToast -> {
+                    snackbarHostState.showSnackbar("Toast: ${event.message}")
+                }
+                is FlowPatternsEvent.NavigateToDetail -> {
+                    snackbarHostState.showSnackbar("Navigating to: ${event.postId}")
+                }
+                is FlowPatternsEvent.ShowSnackbar -> {
+                    snackbarHostState.showSnackbar(event.text)
+                }
             }
         }
     }
@@ -307,18 +315,44 @@ fun FlowPatternsDemoScreen(viewModel: FlowPatternsViewModel) {
             Text(text = "Count: ${uiState.count}")
             Text(text = "Last action: ${uiState.lastAction}")
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(onClick = { viewModel.incrementWithUpdate() }) {
-                    Text(".update")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = { viewModel.incrementWithUpdate() }) {
+                        Text(".update")
+                    }
+                    Button(onClick = { viewModel.incrementWithValue() }) {
+                        Text(".value")
+                    }
                 }
-                Button(onClick = { viewModel.sendWithEmit() }) {
-                    Text("emit")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = { viewModel.triggerToastEvent("Hello Toast!") }) {
+                        Text("Toast")
+                    }
+                    Button(onClick = { viewModel.triggerNavigationEvent("post_123") }) {
+                        Text("Navigate")
+                    }
+                    Button(onClick = { viewModel.triggerSnackbarEvent("Hello Snackbar!") }) {
+                        Text("Snackbar")
+                    }
                 }
-                Button(onClick = { viewModel.sendWithTryEmit() }) {
-                    Text("tryEmit")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = { viewModel.simulateBufferOverflow() }) {
+                        Text("Overflow")
+                    }
+                    Button(onClick = { viewModel.simulateConsumedEvents() }) {
+                        Text("Consumed")
+                    }
                 }
             }
         }
