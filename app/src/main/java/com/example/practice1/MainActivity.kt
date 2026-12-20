@@ -34,6 +34,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -207,7 +209,7 @@ class MainActivity : ComponentActivity() {
             //ListItemActionsScreen(listItemActionsViewModel)
             // ScopeFunctions() - done
             // CoroutineScopeConcepts() - done
-             SimpleShowcaseScreen()
+            // SimpleShowcaseScreen() - done
            //  DataStructures() - done
             // Timer(postsViewModelTimer)
             // ValidateForm(formViewmodel) - done
@@ -1063,6 +1065,7 @@ fun SimpleShowcaseScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -1073,7 +1076,7 @@ fun SimpleShowcaseScreen() {
             ProgressSection()
             GridColumnsSection()
             GridRowsSection()
-            TaskFeed(modifier = Modifier.weight(1f))
+            TaskFeed(modifier = Modifier.height(240.dp))
         }
     }
 }
@@ -1292,7 +1295,7 @@ private fun GridRowsSection() {
     ) {
         LazyHorizontalGrid(
             rows = GridCells.Fixed(2),
-            modifier = Modifier.height(100.dp),
+            modifier = Modifier.height(130.dp),
             contentPadding = PaddingValues(horizontal = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
