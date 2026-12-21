@@ -37,6 +37,8 @@ class PostsViewModelTimer(private val postTimerRepository: PostTimerRepository) 
                 if(postslist.isEmpty()){
                     uiStateMutable.value = PostUIStateTimer.Error("post list is empty")
                 }else{
+                    // Attaches a unique future target expiration timestamp to each post (e.g. Item 0 = 10s, Item 1 = 20s...).
+                    // The UI uses this target timestamp (System.currentTimeMillis() + duration) to run per-row countdown timers.
                     val postWithTimers = postslist.mapIndexed { index, post ->
                         val duration = (index+1) * 10000L
                         post.copy(timeStamp = System.currentTimeMillis() + duration)

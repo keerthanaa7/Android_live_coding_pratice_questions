@@ -211,9 +211,9 @@ class MainActivity : ComponentActivity() {
             // CoroutineScopeConcepts() - done
             // SimpleShowcaseScreen() - done
            //  DataStructures() - done
-            // Timer(postsViewModelTimer)
+            // Timer(postsViewModelTimer) - done
             // ValidateForm(formViewmodel) - done
-            // PullToRefresh(postsViewModelPullToRefresh)
+             PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // RoomDemoScreen(roomDemoViewModel)
            // FlowPatternsDemoScreen(flowPatternsViewModel) - done
@@ -772,7 +772,7 @@ fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
             is PostUIStatePullToRefresh.Success ->
                 PullToRefreshBox(
                     isRefreshing = state.isRefreshing,
-                    onRefresh = { postsViewModelPullToRefresh.refersh() }) {
+                    onRefresh = { postsViewModelPullToRefresh.refresh() }) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(state.posts) { post ->
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -906,10 +906,18 @@ fun Timer(postsViewModelTimer: PostsViewModelTimer) {
 
 @Composable
 fun DisplayEachRow(post: PostItemTimer) {
+    // 1. Initial State: Calculates remaining time for this post.
+    // Keys (post.id, post.timeStamp): If this row is recycled for a new post or if timeStamp changes for the current post,
+    // remember discards the old post and recalculates fresh remaining time for the new post.
     var remainingMs by remember(post.id, post.timeStamp) {
         mutableStateOf(post.timeStamp - System.currentTimeMillis())
     }
 
+    // 2. Countdown Loop: Runs a 1-second coroutine loop tied to this row's lifecycle.
+    // Keys (post.id, post.timeStamp): If post.id changes (row recycled), LaunchedEffect cancels
+    // the old countdown coroutine for the old post and restarts a new countdown loop for the new post.
+
+    // Calculate every time for a new post
     LaunchedEffect(post.id, post.timeStamp) {
         while (remainingMs > 0) {
             delay(1000)
