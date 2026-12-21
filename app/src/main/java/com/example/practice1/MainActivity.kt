@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // RoomDemoScreen(roomDemoViewModel)
-            FlowPatternsDemoScreen(flowPatternsViewModel)
+           // FlowPatternsDemoScreen(flowPatternsViewModel) - done
             // StateRestorationDemoScreen(stateRestorationDemoViewModel)
             //WorkManagerDemoScreen(normalPostViewModel)
         }
