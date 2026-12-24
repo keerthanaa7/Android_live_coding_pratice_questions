@@ -199,11 +199,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private val reactivePipelineViewModel: ReactivePipelineViewModel by viewModels()
+    private val bufferPipelineViewModel: BufferPipelineViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            //BufferDemoScreen(bufferPipelineViewModel)
             ConflateDemoScreen(reactivePipelineViewModel)
             //SimplePostScreen() - done
             //SearchDebounce(postsViewModelSearch) - done
@@ -1454,10 +1456,8 @@ fun GreetingPreview() {
 }
 
 /**
- * Demonstrates coroutine backpressure using conflate().
- * The repository produces numbers quickly (every 150ms), while the ViewModel consumer
- * processes them slowly (every 500ms). Intermediate items are automatically dropped
- * so the consumer always receives the latest value.
+ * Demonstrates conflate() backpressure where intermediate fast emissions are dropped
+ * while the slow consumer is busy, keeping only the latest produced value.
  */
 @Composable
 fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
@@ -1467,26 +1467,40 @@ fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Conflate Backpressure Demo", style = MaterialTheme.typography.headlineMedium)
+        Text("Produced: #${state.lastProduced}", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            text = "Consumed: #${state.lastConsumed}",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+    }
+}
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "⚡ Producer Emitted (150ms): #${state.lastProduced}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "📥 Consumer Received (500ms): #${state.lastConsumed}",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+/**
+ * Demonstrates buffer() backpressure where fast emissions are queued up in a buffer
+ * so that no intermediate items are dropped while the slow consumer processes them.
+ */
+@Composable
+fun BufferDemoScreen(viewModel: BufferPipelineViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Produced: #${state.lastProduced}", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            text = "Consumed: #${state.lastConsumed}",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 16.dp)
+        )
     }
 }

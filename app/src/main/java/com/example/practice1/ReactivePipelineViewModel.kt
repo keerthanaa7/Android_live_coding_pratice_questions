@@ -6,12 +6,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 data class ConflateUiState(
     val lastProduced: Int = 0,
-    val lastConsumed: Int = 0
+    val lastConsumed: Int = 0,
+    val errorMessage: String? = null
 )
 
 class ReactivePipelineViewModel(
@@ -24,11 +28,21 @@ class ReactivePipelineViewModel(
     init {
         viewModelScope.launch {
             repository.getRawNumbersFlow()
+                // 1. Data Processing: track fast production
+                .onEach { produced ->
+                    _uiState.value = _uiState.value.copy(lastProduced = produced)
+                }
+                // 2. Backpressure: drop intermediate items during slow consumption
                 .conflate()
-                .collect { value ->
-                    _uiState.value = _uiState.value.copy(lastProduced = value)
-                    delay(500)
-                    _uiState.value = _uiState.value.copy(lastConsumed = value)
+                // 3. State Refinement: ignore duplicate emissions
+                .distinctUntilChanged()
+                // 4. Error Boundary: catch upstream errors safely
+                .catch { e ->
+                    _uiState.value = _uiState.value.copy(errorMessage = "Pipeline Error: ${e.localizedMessage}")
+                }
+                .collect { consumed ->
+                    delay(500) // Slow consumer delay (500ms)
+                    _uiState.value = _uiState.value.copy(lastConsumed = consumed)
                 }
         }
     }
