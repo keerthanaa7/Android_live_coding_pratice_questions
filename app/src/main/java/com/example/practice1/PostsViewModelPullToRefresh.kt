@@ -46,6 +46,10 @@ class PostsViewModelPullToRefresh(private val postRepository: PostRepository) : 
         }
     }
 
+    // Pull-to-Refresh ViewModel Logic:
+    // 1. Guard check: Returns early if not in Success state or if already refreshing (prevents rapid spammed requests).
+    // 2. Turns ON spinner (isRefreshing = true), fetches fresh posts, and waits 1s (MIN_REFRESH_DURATION_MS) for a smooth UX.
+    // 3. Updates the list with fresh data and turns OFF spinner (isRefreshing = false) upon completion or error.
     fun refresh() {
         val currentState = uiStateMutable.value as? PostUIStatePullToRefresh.Success ?: return
         if (currentState.isRefreshing) return

@@ -198,10 +198,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val reactivePipelineViewModel: ReactivePipelineViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            ConflateDemoScreen(reactivePipelineViewModel)
             //SimplePostScreen() - done
             //SearchDebounce(postsViewModelSearch) - done
             // Navigation(postsViewModelNav) -  done
@@ -213,7 +216,7 @@ class MainActivity : ComponentActivity() {
            //  DataStructures() - done
             // Timer(postsViewModelTimer) - done
             // ValidateForm(formViewmodel) - done
-             PullToRefresh(postsViewModelPullToRefresh)
+            // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // RoomDemoScreen(roomDemoViewModel)
            // FlowPatternsDemoScreen(flowPatternsViewModel) - done
@@ -754,6 +757,10 @@ fun inMemoryPagination(postsViewModelPagination: PostsViewModelPagination) {
 }
 
 
+// Pull-to-Refresh UI Pattern:
+// 1. PullToRefreshBox wraps LazyColumn, binding isRefreshing state to show/hide the spinner.
+// 2. onRefresh triggers viewModel.refresh(), which fetches fresh API data while keeping the existing list visible.
+// 3. Resets isRefreshing = false upon completion or error so the spinner never gets stuck.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullToRefresh(postsViewModelPullToRefresh: PostsViewModelPullToRefresh) {
@@ -1443,5 +1450,43 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 fun GreetingPreview() {
     Practice1Theme {
         Greeting("Android")
+    }
+}
+
+/**
+ * Demonstrates coroutine backpressure using conflate().
+ * The repository produces numbers quickly (every 150ms), while the ViewModel consumer
+ * processes them slowly (every 500ms). Intermediate items are automatically dropped
+ * so the consumer always receives the latest value.
+ */
+@Composable
+fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Conflate Backpressure Demo", style = MaterialTheme.typography.headlineMedium)
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "⚡ Producer Emitted (150ms): #${state.lastProduced}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "📥 Consumer Received (500ms): #${state.lastConsumed}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
     }
 }
