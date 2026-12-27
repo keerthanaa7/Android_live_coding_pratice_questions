@@ -747,6 +747,23 @@ fun DataStructures() {
     byPriority.forEach { (priority, taskList) ->
         Log.d("DataStructures", "key=$priority -> values=$taskList")
     }
+
+    // 6. Collection Analysis & Aggregation: all, any, none, count, fold, groupingBy
+    val numbersList = listOf(2, 4, 6, 8)
+    val allEven = numbersList.all { it % 2 == 0 }
+    val hasGreaterThan5 = numbersList.any { it > 5 }
+    val noneNegative = numbersList.none { it < 0 }
+    val countEvens = numbersList.count { it % 2 == 0 }
+    val sumTotal = numbersList.fold(0) { acc, num -> acc + num }
+    val wordList = listOf("apple", "banana", "apple", "cherry", "banana", "apple")
+    val frequencyMap = wordList.groupingBy { it }.eachCount()
+    Log.d("DataStructures", "allEven: $allEven, any > 5: $hasGreaterThan5, none < 0: $noneNegative, count: $countEvens, sum: $sumTotal, frequency: $frequencyMap")
+
+    // 7. Sequences & Sliding Windows: zipWithNext, windowed
+    val sequenceNums = listOf(1, 2, 4, 7, 11)
+    val adjacentPairs = sequenceNums.zipWithNext { a, b -> b - a }
+    val slidingWindows = sequenceNums.windowed(size = 3, step = 1)
+    Log.d("DataStructures", "adjacentPairs: $adjacentPairs, slidingWindows: $slidingWindows")
 }
 
 @Composable
