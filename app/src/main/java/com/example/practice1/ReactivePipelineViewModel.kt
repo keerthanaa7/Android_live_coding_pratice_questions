@@ -2,6 +2,7 @@ package com.example.practice1
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -40,6 +42,8 @@ class ReactivePipelineViewModel(
                 .catch { e ->
                     _uiState.value = _uiState.value.copy(errorMessage = "Pipeline Error: ${e.localizedMessage}")
                 }
+                // 5. Thread Dispatching: run upstream production on IO thread
+                .flowOn(Dispatchers.IO)
                 .collect { consumed ->
                     delay(500) // Slow consumer delay (500ms)
                     _uiState.value = _uiState.value.copy(lastConsumed = consumed)

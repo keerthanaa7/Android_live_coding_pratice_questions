@@ -2,12 +2,14 @@ package com.example.practice1
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -37,6 +39,8 @@ class BufferPipelineViewModel(
                 .catch { e ->
                     _uiState.value = _uiState.value.copy(errorMessage = "Pipeline Error: ${e.localizedMessage}")
                 }
+                // 4. Thread Dispatching: run upstream production/buffering on IO thread
+                .flowOn(Dispatchers.IO)
                 .collect { consumed ->
                     delay(300) // Slow consumer delay (300ms)
                     _uiState.value = _uiState.value.copy(lastConsumed = consumed)

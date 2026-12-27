@@ -3,6 +3,7 @@ package com.example.practice1
 import android.os.Bundle
 import android.util.Log
 import android.content.Context
+import android.content.Intent
 import PostItem
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -205,25 +206,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            //BufferDemoScreen(bufferPipelineViewModel)
-            ConflateDemoScreen(reactivePipelineViewModel)
-            //SimplePostScreen() - done
-            //SearchDebounce(postsViewModelSearch) - done
+            // StateHoistingDemoScreen()
+            // StateRestorationDemoScreen(stateRestorationDemoViewModel)
+            // FlowPatternsDemoScreen(flowPatternsViewModel) - done
+            // BufferDemoScreen(bufferPipelineViewModel)
+            // ConflateDemoScreen(reactivePipelineViewModel)
+            // CoroutineScopeConcepts() - done
+            // ScopeFunctions() - done
+            // SimplePostScreen() - done
+            // SearchDebounce(postsViewModelSearch) - done
             // Navigation(postsViewModelNav) -  done
             // AutoScrolling(postsViewModelNav) - done
-            //ListItemActionsScreen(listItemActionsViewModel)
-            // ScopeFunctions() - done
-            // CoroutineScopeConcepts() - done
+            // ListItemActionsScreen(listItemActionsViewModel)
             // SimpleShowcaseScreen() - done
-           //  DataStructures() - done
+            // DataStructures() - done
             // Timer(postsViewModelTimer) - done
             // ValidateForm(formViewmodel) - done
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // RoomDemoScreen(roomDemoViewModel)
-           // FlowPatternsDemoScreen(flowPatternsViewModel) - done
-            // StateRestorationDemoScreen(stateRestorationDemoViewModel)
-            //WorkManagerDemoScreen(normalPostViewModel)
+            // WorkManagerDemoScreen(normalPostViewModel)
+           // CoreComponentsDemoScreen()
         }
     }
 }
@@ -239,6 +242,205 @@ private suspend fun Context.saveDataStoreText(value: String) {
 }
 
 @Composable
+fun StateHoistingDemoScreen() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text("State Hoisting Demo", style = MaterialTheme.typography.titleLarge)
+        Text("1 stateless child component driven by 3 different stateful parents with distinct inputs & logic:")
+
+        // Parent 1: Increments by 1
+        CounterParentA()
+
+        // Parent 2: Increments by 10 starting at 50
+        CounterParentB()
+
+        // Parent 3: Decrements by 1 starting at 100
+        CounterParentC()
+    }
+}
+
+@Composable
+fun CoreComponentsDemoScreen() {
+    val context = LocalContext.current
+    var providerResult by remember { mutableStateOf("No query executed yet") }
+    var serviceStatus by remember { mutableStateOf("Service idle") }
+    var broadcastStatus by remember { mutableStateOf("No broadcast sent yet") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text("Core Android Components Demo", style = MaterialTheme.typography.titleLarge)
+        Text("Test Service, BroadcastReceiver, and ContentProvider directly from UI:")
+
+        // 1. Service Demo Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("1) Started Service", style = MaterialTheme.typography.titleMedium)
+                Text("Status: $serviceStatus")
+                Button(onClick = {
+                    val intent = Intent(context, SampleBackgroundService::class.java)
+                    context.startService(intent)
+                    serviceStatus = "Service started (check Logcat)"
+                }) {
+                    Text("Start Background Service")
+                }
+            }
+        }
+
+        // 2. BroadcastReceiver Demo Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("2) BroadcastReceiver", style = MaterialTheme.typography.titleMedium)
+                Text("Status: $broadcastStatus")
+                Button(onClick = {
+                    val intent = Intent(SystemEventReceiver.CUSTOM_ACTION).apply {
+                        putExtra("message", "Hello from UI button click!")
+                    }
+                    context.sendBroadcast(intent)
+                    broadcastStatus = "Broadcast sent (check Logcat)"
+                }) {
+                    Text("Send Custom Broadcast")
+                }
+            }
+        }
+
+        // 3. ContentProvider Demo Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("3) ContentProvider", style = MaterialTheme.typography.titleMedium)
+                Text("Query Result:\n$providerResult")
+                Button(onClick = {
+                    try {
+                        val cursor = context.contentResolver.query(
+                            SampleContentProvider.CONTENT_URI,
+                            null, null, null, null
+                        )
+                        val results = mutableListOf<String>()
+                        cursor?.use {
+                            val titleIndex = it.getColumnIndexOrThrow("title")
+                            while (it.moveToNext()) {
+                                results.add(it.getString(titleIndex))
+                            }
+                        }
+                        providerResult = if (results.isNotEmpty()) {
+                            results.joinToString("\n")
+                        } else {
+                            "Empty result set"
+                        }
+                    } catch (e: Exception) {
+                        providerResult = "Error querying provider: ${e.localizedMessage}"
+                    }
+                }) {
+                    Text("Query ContentProvider")
+                }
+            }
+        }
+    }
+}
+
+// Stateful Parent 1
+@Composable
+fun CounterParentA() {
+    var count by remember { mutableStateOf(0) }
+
+    StatelessCounterChild(
+        title = "Parent A (Increment +1)",
+        count = count,
+        buttonColor = MaterialTheme.colorScheme.primary,
+        onAction = { count += 1 },
+        onReset = { count = 0 }
+    )
+}
+
+// Stateful Parent 2
+@Composable
+fun CounterParentB() {
+    var count by remember { mutableStateOf(50) }
+
+    StatelessCounterChild(
+        title = "Parent B (Increment +10)",
+        count = count,
+        buttonColor = MaterialTheme.colorScheme.secondary,
+        onAction = { count += 10 },
+        onReset = { count = 50 }
+    )
+}
+
+// Stateful Parent 3
+@Composable
+fun CounterParentC() {
+    var count by remember { mutableStateOf(100) }
+
+    StatelessCounterChild(
+        title = "Parent C (Decrement -1)",
+        count = count,
+        buttonColor = MaterialTheme.colorScheme.tertiary,
+        onAction = { count -= 1 },
+        onReset = { count = 100 }
+    )
+}
+
+// THE SINGLE STATELESS CHILD COMPOSABLE
+@Composable
+fun StatelessCounterChild(
+    title: String,
+    count: Int,
+    buttonColor: Color,
+    onAction: () -> Unit,
+    onReset: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text(text = "Current Value: $count", style = MaterialTheme.typography.bodyLarge)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onAction,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = buttonColor)
+                ) {
+                    Text("Action")
+                }
+                Button(onClick = onReset) {
+                    Text("Reset")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun StateRestorationDemoScreen(viewModel: StateRestorationDemoViewModel) {
     var rememberText by remember { mutableStateOf("") }
     var rememberSaveableText by rememberSaveable { mutableStateOf("") }
@@ -247,13 +449,22 @@ fun StateRestorationDemoScreen(viewModel: StateRestorationDemoViewModel) {
     val scope = rememberCoroutineScope()
     val dataStoreText by context.dataStoreTextFlow().collectAsStateWithLifecycle(initialValue = "")
 
+    // SharedPreferences setup
+    val sharedPrefs = remember {
+        context.getSharedPreferences("demo_shared_prefs", Context.MODE_PRIVATE)
+    }
+    var sharedPrefsText by remember {
+        mutableStateOf(sharedPrefs.getString("prefs_text", "") ?: "")
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("State Restoration Demo")
+        Text("State Restoration & Persistence Demo", style = MaterialTheme.typography.titleLarge)
 
         OutlinedTextField(
             value = rememberText,
@@ -283,6 +494,16 @@ fun StateRestorationDemoScreen(viewModel: StateRestorationDemoViewModel) {
             },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("4) DataStore (persists across app restarts)") }
+        )
+
+        OutlinedTextField(
+            value = sharedPrefsText,
+            onValueChange = { newValue ->
+                sharedPrefsText = newValue
+                sharedPrefs.edit().putString("prefs_text", newValue).apply()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("5) SharedPreferences (Legacy synchronous disk key-value)") }
         )
     }
 }
