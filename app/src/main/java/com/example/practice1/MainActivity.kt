@@ -97,6 +97,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
@@ -190,7 +191,21 @@ class MainActivity : ComponentActivity() {
 
     private val roomDemoViewModel: RoomDemoViewModel by viewModels()
     private val flowPatternsViewModel: FlowPatternsViewModel by viewModels()
-    private val stateRestorationDemoViewModel: StateRestorationDemoViewModel by viewModels()
+
+    private val stateRepository: StateRepository by lazy {
+        StateRepository(applicationContext)
+    }
+
+    private val stateRestorationViewModel: StateRestorationViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                StateRestorationViewModel(
+                    savedStateHandle = createSavedStateHandle(),
+                    repository = stateRepository
+                )
+            }
+        }
+    }
     private val listItemActionsViewModel: ListItemActionsViewModel by viewModels {
         viewModelFactory {
             initializer {
@@ -206,27 +221,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            // StateHoistingDemoScreen()
-            // StateRestorationDemoScreen(stateRestorationDemoViewModel)
-            // FlowPatternsDemoScreen(flowPatternsViewModel) - done
+            // StateHoistingDemoScreen() - done
+            // FlowPatternsDemoScreen(flowPatternsViewModel) -
             // BufferDemoScreen(bufferPipelineViewModel)
             // ConflateDemoScreen(reactivePipelineViewModel)
-            // CoroutineScopeConcepts() - done
-            // ScopeFunctions() - done
-            // SimplePostScreen() - done
-            // SearchDebounce(postsViewModelSearch) - done
-            // Navigation(postsViewModelNav) -  done
-            // AutoScrolling(postsViewModelNav) - done
+            // CoroutineScopeConcepts() -
+            // ScopeFunctions() -
+            // SimplePostScreen() -
+            // SearchDebounce(postsViewModelSearch) -
+            // Navigation(postsViewModelNav) -
+            // AutoScrolling(postsViewModelNav) -
             // ListItemActionsScreen(listItemActionsViewModel)
-            // SimpleShowcaseScreen() - done
-            // DataStructures() - done
-            // Timer(postsViewModelTimer) - done
-            // ValidateForm(formViewmodel) - done
+            // SimpleShowcaseScreen() -
+            // DataStructures() -
+            // Timer(postsViewModelTimer) -
+            // ValidateForm(formViewmodel) -
             // PullToRefresh(postsViewModelPullToRefresh)
             // inMemoryPagination(postsViewModelPagination)
             // RoomDemoScreen(roomDemoViewModel)
             // WorkManagerDemoScreen(normalPostViewModel)
-           // CoreComponentsDemoScreen()
+            // CoreComponentsDemoScreen()
+            StateRestorationScreen(stateRestorationViewModel)
         }
     }
 }
@@ -441,70 +456,106 @@ fun StatelessCounterChild(
 }
 
 @Composable
-fun StateRestorationDemoScreen(viewModel: StateRestorationDemoViewModel) {
-    var rememberText by remember { mutableStateOf("") }
-    var rememberSaveableText by rememberSaveable { mutableStateOf("") }
-    val vmText by viewModel.vmText.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val dataStoreText by context.dataStoreTextFlow().collectAsStateWithLifecycle(initialValue = "")
+fun StateRestorationScreen(viewModel: StateRestorationViewModel) {
+    // 1. remember (transient)
+    var input1 by remember { mutableStateOf("") }
+    var saved1 by remember { mutableStateOf("") }
 
-    // SharedPreferences setup
-    val sharedPrefs = remember {
-        context.getSharedPreferences("demo_shared_prefs", Context.MODE_PRIVATE)
-    }
-    var sharedPrefsText by remember {
-        mutableStateOf(sharedPrefs.getString("prefs_text", "") ?: "")
-    }
+    // 2. rememberSaveable (bundle)
+    var input2 by rememberSaveable { mutableStateOf("") }
+    var saved2 by rememberSaveable { mutableStateOf("") }
+
+    // 3. SavedStateHandle (ViewModel)
+    var input3 by remember { mutableStateOf("") }
+    val saved3 by viewModel.savedStateText.collectAsStateWithLifecycle()
+
+    // 4. DataStore
+    var input4 by remember { mutableStateOf("") }
+    val saved4 by viewModel.persistentText.collectAsStateWithLifecycle()
+
+    // 5. SharedPreferences
+    var input5 by remember { mutableStateOf("") }
+    val saved5 by viewModel.sharedPrefsText.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("State Restoration & Persistence Demo", style = MaterialTheme.typography.titleLarge)
+        Text("State Restoration Demo", style = MaterialTheme.typography.titleLarge)
 
-        OutlinedTextField(
-            value = rememberText,
-            onValueChange = { rememberText = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("1) remember (not restored after process death)") }
+        StateRow(
+            title = "1) remember (Lost on rotation)",
+            input = input1,
+            onInputChange = { input1 = it },
+            savedValue = saved1,
+            onSaveClick = { saved1 = input1 }
         )
 
-        OutlinedTextField(
-            value = rememberSaveableText,
-            onValueChange = { rememberSaveableText = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("2) rememberSaveable (saved/restored via Bundle)") }
+        StateRow(
+            title = "2) rememberSaveable (Survives rotation)",
+            input = input2,
+            onInputChange = { input2 = it },
+            savedValue = saved2,
+            onSaveClick = { saved2 = input2 }
         )
 
-        OutlinedTextField(
-            value = vmText,
-            onValueChange = viewModel::onVmTextChanged,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("3) SavedStateHandle in ViewModel") }
+        StateRow(
+            title = "3) SavedStateHandle (Survives process death)",
+            input = input3,
+            onInputChange = { input3 = it },
+            savedValue = saved3,
+            onSaveClick = { viewModel.onSavedStateTextChanged(input3) }
         )
 
-        OutlinedTextField(
-            value = dataStoreText,
-            onValueChange = { newValue ->
-                scope.launch { context.saveDataStoreText(newValue) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("4) DataStore (persists across app restarts)") }
+        StateRow(
+            title = "4) DataStore (Persists on disk)",
+            input = input4,
+            onInputChange = { input4 = it },
+            savedValue = saved4,
+            onSaveClick = { viewModel.savePersistentText(input4) }
         )
 
-        OutlinedTextField(
-            value = sharedPrefsText,
-            onValueChange = { newValue ->
-                sharedPrefsText = newValue
-                sharedPrefs.edit().putString("prefs_text", newValue).apply()
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("5) SharedPreferences (Legacy synchronous disk key-value)") }
+        StateRow(
+            title = "5) SharedPreferences (Legacy disk)",
+            input = input5,
+            onInputChange = { input5 = it },
+            savedValue = saved5,
+            onSaveClick = { viewModel.saveSharedPrefsText(input5) }
         )
+    }
+}
+
+@Composable
+fun StateRow(
+    title: String,
+    input: String,
+    onInputChange: (String) -> Unit,
+    savedValue: String,
+    onSaveClick: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = input,
+                onValueChange = onInputChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Type value to save...") }
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(onClick = onSaveClick) {
+                    Text("Save")
+                }
+                Text("Saved: '$savedValue'", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 
