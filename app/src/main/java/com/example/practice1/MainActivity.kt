@@ -223,10 +223,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             // StateHoistingDemoScreen() - done
-            // StateRestorationScreen(stateRestorationViewModel)
-            // FlowPatternsDemoScreen(flowPatternsViewModel) -
-            // BufferDemoScreen(bufferPipelineViewModel)
-            // ConflateDemoScreen(reactivePipelineViewModel)
+            // StateRestorationScreen(stateRestorationViewModel) - done
+            // FlowPatternsDemoScreen(flowPatternsViewModel) - done
+            //BufferDemoScreen(bufferPipelineViewModel)
+             ConflateDemoScreen(reactivePipelineViewModel)
             // CoroutineScopeConcepts() -
             // ScopeFunctions() -
             // SimplePostScreen() -
@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
             // RoomDemoScreen(roomDemoViewModel)
             // WorkManagerDemoScreen(normalPostViewModel)
             // CoreComponentsDemoScreen()
-            TrafficCrosswalkScreen(trafficCrosswalkViewModel)
+           // TrafficCrosswalkScreen(trafficCrosswalkViewModel)
         }
     }
 }
@@ -1835,13 +1835,16 @@ fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Produced: #${state.lastProduced}", style = MaterialTheme.typography.headlineMedium)
+        Text("Production-Grade Conflate Pipeline", style = MaterialTheme.typography.titleLarge)
         Text(
-            text = "Consumed: #${state.lastConsumed}",
+            text = "Latest Consumed (Intermediate Dropped): #${state.lastConsumed}",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 16.dp)
         )
+        if (state.errorMessage != null) {
+            Text(text = "Error: ${state.errorMessage}", color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 
@@ -1860,12 +1863,15 @@ fun BufferDemoScreen(viewModel: BufferPipelineViewModel) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Produced: #${state.lastProduced}", style = MaterialTheme.typography.headlineMedium)
+        Text("Production-Grade Buffer Pipeline", style = MaterialTheme.typography.titleLarge)
         Text(
-            text = "Consumed: #${state.lastConsumed}",
+            text = "Successfully Processed (Buffered): #${state.lastConsumed}",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 16.dp)
         )
+        if (state.errorMessage != null) {
+            Text(text = "Error: ${state.errorMessage}", color = MaterialTheme.colorScheme.error)
+        }
     }
 }
