@@ -191,6 +191,7 @@ class MainActivity : ComponentActivity() {
 
     private val roomDemoViewModel: RoomDemoViewModel by viewModels()
     private val flowPatternsViewModel: FlowPatternsViewModel by viewModels()
+    private val trafficCrosswalkViewModel: TrafficCrosswalkViewModel by viewModels()
 
     private val stateRepository: StateRepository by lazy {
         StateRepository(applicationContext)
@@ -222,6 +223,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             // StateHoistingDemoScreen() - done
+            // StateRestorationScreen(stateRestorationViewModel)
             // FlowPatternsDemoScreen(flowPatternsViewModel) -
             // BufferDemoScreen(bufferPipelineViewModel)
             // ConflateDemoScreen(reactivePipelineViewModel)
@@ -241,7 +243,7 @@ class MainActivity : ComponentActivity() {
             // RoomDemoScreen(roomDemoViewModel)
             // WorkManagerDemoScreen(normalPostViewModel)
             // CoreComponentsDemoScreen()
-            StateRestorationScreen(stateRestorationViewModel)
+            TrafficCrosswalkScreen(trafficCrosswalkViewModel)
         }
     }
 }
@@ -1733,6 +1735,80 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
     Text(
         text = "Hello $name!",
         modifier = modifier
+    )
+}
+
+@Composable
+fun TrafficCrosswalkScreen(viewModel: TrafficCrosswalkViewModel) {
+    val state by viewModel.intersectionState.collectAsStateWithLifecycle()
+    val isWalkRequested by viewModel.pedestrianQueue.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Smart Intersection & Crosswalk Demo", style = MaterialTheme.typography.titleLarge)
+        Text(text = state.statusMessage, style = MaterialTheme.typography.bodyLarge)
+
+        // Vehicle Traffic Light Box
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Vehicle Traffic Light", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    LightBulb(color = Color.Red, active = state.vehicleLight == VehicleLight.RED)
+                    LightBulb(color = Color.Yellow, active = state.vehicleLight == VehicleLight.YELLOW || state.vehicleLight == VehicleLight.RED_YELLOW)
+                    LightBulb(color = Color.Green, active = state.vehicleLight == VehicleLight.GREEN)
+                }
+            }
+        }
+
+        // Pedestrian Signal Box
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Pedestrian Crosswalk Signal", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Signal: ${state.pedestrianSignal}",
+                    color = if (state.pedestrianSignal == PedestrianSignal.WALK) Color.Green else Color.Red,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text("Walk Button Requested: $isWalkRequested")
+            }
+        }
+
+        // Action Buttons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = viewModel::advanceTrafficCycle,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Cycle Traffic Light")
+            }
+            Button(
+                onClick = viewModel::pressPedestrianButton,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Press Walk Button")
+            }
+        }
+    }
+}
+
+@Composable
+fun LightBulb(color: Color, active: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .background(if (active) color else color.copy(alpha = 0.2f), shape = RoundedCornerShape(32.dp))
+            .border(2.dp, Color.DarkGray, shape = RoundedCornerShape(32.dp))
     )
 }
 
