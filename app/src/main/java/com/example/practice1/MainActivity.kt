@@ -225,8 +225,8 @@ class MainActivity : ComponentActivity() {
             // StateHoistingDemoScreen() - done
             // StateRestorationScreen(stateRestorationViewModel) - done
             // FlowPatternsDemoScreen(flowPatternsViewModel) - done
-            //BufferDemoScreen(bufferPipelineViewModel)
-             ConflateDemoScreen(reactivePipelineViewModel)
+            //BufferDemoScreen(bufferPipelineViewModel) - done
+             //ConflateDemoScreen(reactivePipelineViewModel) - done
             // CoroutineScopeConcepts() -
             // ScopeFunctions() -
             // SimplePostScreen() -
@@ -1826,8 +1826,6 @@ fun GreetingPreview() {
  */
 @Composable
 fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1837,14 +1835,10 @@ fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
     ) {
         Text("Production-Grade Conflate Pipeline", style = MaterialTheme.typography.titleLarge)
         Text(
-            text = "Latest Consumed (Intermediate Dropped): #${state.lastConsumed}",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            text = "Running in background. Check Logcat (tag: ConflatePipelineDemo).",
+            style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 16.dp)
         )
-        if (state.errorMessage != null) {
-            Text(text = "Error: ${state.errorMessage}", color = MaterialTheme.colorScheme.error)
-        }
     }
 }
 
@@ -1854,8 +1848,6 @@ fun ConflateDemoScreen(viewModel: ReactivePipelineViewModel) {
  */
 @Composable
 fun BufferDemoScreen(viewModel: BufferPipelineViewModel) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1865,13 +1857,9 @@ fun BufferDemoScreen(viewModel: BufferPipelineViewModel) {
     ) {
         Text("Production-Grade Buffer Pipeline", style = MaterialTheme.typography.titleLarge)
         Text(
-            text = "Successfully Processed (Buffered): #${state.lastConsumed}",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            text = "Running in background. Check Logcat (tag: BufferPipelineDemo).",
+            style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 16.dp)
         )
-        if (state.errorMessage != null) {
-            Text(text = "Error: ${state.errorMessage}", color = MaterialTheme.colorScheme.error)
-        }
     }
 }
